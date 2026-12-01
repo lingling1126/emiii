@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考卷格式自動校正系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- JSZip 用於解析 .docx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- docx.js 用於生成真實可下載 .docx -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --primary-soft: #EEF2FF;
+      --bg-page: #F1F5F9;
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --border-light: #E2E8F0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top left, #EEF2FF 0%, #F8FAFC 42%, #F1F5F9 100%);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* 試卷雙字型排印：中文標楷體 / 英文數字 Times New Roman */
+    .font-zh-kai {
+      font-family: "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "STKaiti", serif;
+    }
+
+    .font-en-tnr {
+      font-family: "Times New Roman", Times, Georgia, serif;
+    }
+
+    /* 上傳拖曳區 */
+    .dropzone-box {
+      border: 1.5px dashed #CBD5E1;
+      background: linear-gradient(180deg, #FAFBFF 0%, #F8FAFC 100%);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dropzone-box:hover,
+    .dropzone-box.drag-over {
+      border-color: #4F46E5;
+      background: #EEF2FF;
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.16);
+    }
+
+    /* 版面配置選擇卡片 */
+    .preset-card {
+      border: 1.5px solid #E2E8F0;
+      background: #FFFFFF;
+      border-radius: 12px;
+      transition: all 0.18s ease;
+    }
+
+    .preset-card:hover {
+      border-color: #A5B4FC;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .preset-card.selected {
+      border-color: #4F46E5;
+      background: linear-gradient(180deg, #F5F7FF 0%, #EEF2FF 100%);
+      box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.15);
+    }
+
+    /* 精緻表單輸入框 */
+    .clean-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: #0F172A;
+      background-color: #FFFFFF;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .clean-input::placeholder {
+      color: #94A3B8;
+      font-size: 12.5px;
+    }
+
+    .clean-input:hover {
+      border-color: #94A3B8;
+    }
+
+    .clean-input:focus {
+      outline: none;
+      border-color: #4F46E5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* 試卷擬真紙張預覽 */
+    .paper-canvas {
+      background: #FFFFFF;
+      color: #000000;
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.22);
+      border: 1px solid #E2E8F0;
+    }
+
+    .cols-1 {
+      column-count: 1;
+    }
+
+    .cols-2 {
+      column-count: 2;
+      column-gap: 28px;
+      column-rule: 0.75px solid #CBD5E1;
+    }
+
+    /* 列印專用規則 */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-sheet,
+      #print-sheet * {
+        visibility: visible !important;
+      }
+      #print-sheet {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 12mm 14mm !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="py-6 px-4 sm:px-6 lg:px-8">
+
+  <!-- 頂部品牌導覽列 -->
+  <header class="max-w-7xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#6366F1] text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">考卷格式自動校正系統</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-[#4F46E5] border border-indigo-200/80">
+            標楷體 × Times New Roman
+          </span>
+        </div>
+        <p class="text-xs text-[#64748B] mt-0.5">
+          智慧統一題號與選項規範、全形標點保護、英文大小寫校正及試卷結構診斷
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        id="btn-load-sample"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50/70 text-[#4F46E5] border border-indigo-200 shadow-2xs text-xs sm:text-[13px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span>載入英文測試考卷</span>
+      </button>
+
+      <button
+        id="btn-reset"
+        type="button"
+        class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#475569] border border-[#E2E8F0] shadow-2xs text-xs sm:text-[13px] font-medium flex items-center gap-1.5 transition cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>重設表單</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主工作區雙欄容器 -->
+  <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左側主操作面板 (8 欄) -->
+    <section class="lg:col-span-8 space-y-5">
+
+      <!-- 步驟 1：上傳檔案與版面選擇 -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0]/90 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#4F46E5] text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-sm font-bold text-[#0F172A]">選擇考卷檔案與紙張版面配置</h2>
+          </div>
+          <span class="text-xs text-[#64748B]">支援 .docx / .doc 或直接貼上文字</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          <!-- 上傳區 (5 欄) -->
+          <div class="md:col-span-5 flex flex-col">
+            <input type="file" id="file-input" accept=".docx,.doc" class="hidden" />
+            <div
+              id="dropzone"
+              class="dropzone-box flex-1 rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[176px]"
+            >
+              <div class="w-11 h-11 rounded-xl bg-white border border-indigo-100 text-[#4F46E5] shadow-xs flex items-center justify-center mb-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p id="dropzone-title" class="text-sm font-bold text-[#0F172A] mb-1 line-clamp-1">
+                拖曳或點擊上傳 Word 檔
+              </p>
+              <p id="dropzone-subtitle" class="text-xs text-[#64748B] leading-relaxed">
+                自動套用標楷體與 Times New Roman 雙字型規範
+              </p>
+            </div>
+          </div>
+
+          <!-- 版面配置 2x2 網格 (7 欄) -->
+          <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- A4 直式單欄 (預設) -->
+            <div class="preset-card selected p-3.5 cursor-pointer flex flex-col justify-between" data-preset="a4-portrait-single">
+              <div class="flex items-start justify-between">
+                <span class="font-bold text-sm text-[#0F172A]">A4 直式單欄</span>
+                <span class="radio-dot w-4 h-4 rounded-full border-2 border-[#4F46E5] flex items-center justify-center mt-0.5">
+                  <span class="w-2 h-2 rounded-full bg-[#4F46E5]"></span>
+                </span>
+              </div>
+              <p class="text-xs text-[#64748B] mt-2">1 欄 · 適合英文長篇閱讀測驗與題組</p>
+            </div>
+
+            <!-- A4 橫式單欄 -->
+            <div class="preset-card p-3.5 cursor-pointer flex flex-col justify-between" data-preset="a4-landscape-single">
+              <div class="flex items-start justify-between">
+                <span class="font-bold text-sm text-[#0F172A]">A4 橫式單欄</span>
+                <span class="radio-dot w-4 h-4 rounded-full border border-[#94A3B8] flex items-center justify-center mt-0.5">
+                  <span class="w-2 h-2 rounded-full bg-transparent"></span>
+                </span>
+              </div>
+              <p class="text-xs text-[#64748B] mt-2">1 欄 · 寬幅版面與手寫作答卷</p>
+            </div>
+
+            <!-- B4 橫式雙欄 -->
+            <div class="preset-card p-3.5 cursor-pointer flex flex-col justify-between" data-preset="b4-landscape">
+              <div class="flex items-start justify-between">
+                <span class="font-bold text-sm text-[#0F172A]">B4 橫式雙欄</span>
+                <span class="radio-dot w-4 h-4 rounded-full border border-[#94A3B8] flex items-center justify-center mt-0.5">
+                  <span class="w-2 h-2 rounded-full bg-transparent"></span>
+                </span>
+              </div>
+              <p class="text-xs text-[#64748B] mt-2">2 欄 · 大考中心雙欄卷</p>
+            </div>
+
+            <!-- B4 直式雙欄 -->
+            <div class="preset-card p-3.5 cursor-pointer flex flex-col justify-between" data-preset="b4-portrait">
+              <div class="flex items-start justify-between">
+                <span class="font-bold text-sm text-[#0F172A]">B4 直式雙欄</span>
+                <span class="radio-dot w-4 h-4 rounded-full border border-[#94A3B8] flex items-center justify-center mt-0.5">
+                  <span class="w-2 h-2 rounded-full bg-transparent"></span>
+                </span>
+              </div>
+              <p class="text-xs text-[#64748B] mt-2">2 欄 · 直式評量範本</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 折疊式純文字編輯抽屜 -->
+        <div class="mt-4 pt-3.5 border-t border-[#F1F5F9]">
+          <button
+            id="btn-toggle-editor"
+            type="button"
+            class="text-xs font-semibold text-[#475569] hover:text-[#4F46E5] flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <svg id="editor-arrow" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+            <span>沒有 Word 檔？點此直接貼上或編輯考卷文字</span>
+          </button>
+
+          <div id="editor-drawer" class="hidden mt-3">
+            <textarea
+              id="raw-text-input"
+              rows="6"
+              placeholder="請貼上考卷文字，或載入範例後於此處直接修改測試..."
+              class="w-full rounded-xl border border-[#CBD5E1] p-3.5 text-xs leading-relaxed text-[#0F172A] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-indigo-500/15"
+            ></textarea>
+            <div class="mt-2 flex justify-end">
+              <button
+                id="btn-apply-text"
+                type="button"
+                class="px-3.5 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-semibold transition cursor-pointer"
+              >
+                套用文字並立即診斷
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步驟 2：試卷表頭資訊 (僅保留科別為英文) -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0]/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#4F46E5] text-white text-xs font-bold flex items-center justify-center">2</span>
+            <h2 class="text-sm font-bold text-[#0F172A]">試卷表頭設定</h2>
+          </div>
+          <span class="text-xs text-[#64748B]">未填寫的欄位在輸出與預覽時將自動隱藏</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="meta-school" class="block text-xs font-semibold text-[#334155] mb-1.5">學校名稱</label>
+            <input type="text" id="meta-school" class="clean-input" value="" placeholder="選填" />
+          </div>
+          <div>
+            <label for="meta-semester" class="block text-xs font-semibold text-[#334155] mb-1.5">學年度 / 學期</label>
+            <input type="text" id="meta-semester" class="clean-input" value="" placeholder="選填" />
+          </div>
+          <div>
+            <label for="meta-exam-name" class="block text-xs font-semibold text-[#334155] mb-1.5">考試名稱</label>
+            <input type="text" id="meta-exam-name" class="clean-input" value="" placeholder="選填" />
+          </div>
+
+          <div>
+            <label for="meta-subject" class="block text-xs font-semibold text-[#334155] mb-1.5">科別</label>
+            <input type="text" id="meta-subject" class="clean-input font-medium" value="英文" placeholder="科別" />
+          </div>
+          <div>
+            <label for="meta-teacher" class="block text-xs font-semibold text-[#334155] mb-1.5">命題教師</label>
+            <input type="text" id="meta-teacher" class="clean-input" value="" placeholder="選填" />
+          </div>
+          <div>
+            <label for="meta-grade" class="block text-xs font-semibold text-[#334155] mb-1.5">年級</label>
+            <input type="text" id="meta-grade" class="clean-input" value="" placeholder="選填" />
+          </div>
+
+          <div>
+            <label for="meta-class" class="block text-xs font-semibold text-[#334155] mb-1.5">班級</label>
+            <input type="text" id="meta-class" class="clean-input" value="" placeholder="選填" />
+          </div>
+          <div>
+            <label for="meta-duration" class="block text-xs font-semibold text-[#334155] mb-1.5">考試時間</label>
+            <input type="text" id="meta-duration" class="clean-input" value="" placeholder="選填" />
+          </div>
+          <div>
+            <label for="meta-pages" class="block text-xs font-semibold text-[#334155] mb-1.5">目標頁數</label>
+            <input type="number" id="meta-pages" min="1" max="12" class="clean-input" value="" placeholder="選填" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部主要操作按鈕列 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          id="btn-open-preview"
+          type="button"
+          class="hidden px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-[#4F46E5] border border-indigo-200 shadow-2xs text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>預覽試卷排版 / 對照差異</span>
+        </button>
+
+        <div class="flex items-center gap-3 ml-auto">
+          <button
+            id="btn-analyze"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-[#CBD5E1] shadow-2xs text-sm font-semibold transition cursor-pointer"
+          >
+            分析原始檔
+          </button>
+          <button
+            id="btn-export-docx"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6366F1] hover:from-[#4338CA] hover:to-[#4F46E5] text-white shadow-md shadow-indigo-500/20 text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>校正並輸出 Word (.docx)</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 右側狀態與智慧診斷側邊欄 (4 欄) -->
+    <aside class="lg:col-span-4 space-y-5">
+
+      <!-- 轉換與校正狀態卡片 -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0]/90 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="text-base font-bold text-[#0F172A]">轉換狀態與診斷</h2>
+          <span id="status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-[#64748B]">
+            等待檔案
+          </span>
+        </div>
+
+        <div id="status-content" class="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 text-xs text-[#475569] leading-relaxed">
+          <p class="font-semibold text-[#0F172A] mb-1">尚未選擇考卷</p>
+          <p>
+            請在左側上傳 <code class="font-en-tnr bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">.docx</code> 檔，或點擊右上角「<strong>載入英文測試考卷</strong>」立即體驗自動校正與診斷。
+          </p>
+        </div>
+
+        <!-- 智慧試卷診斷清單 (Linting) -->
+        <div id="linting-section" class="hidden mt-4 pt-4 border-t border-[#F1F5F9]">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold text-[#0F172A]">智慧試卷診斷清單 (Linting)</span>
+            <span id="lint-summary-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+              0 項提醒
+            </span>
+          </div>
+          <div id="lint-cards" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- 排印規範說明卡片 -->
+      <div class="bg-white rounded-2xl border border-[#E2E8F0]/90 shadow-sm p-5 text-xs text-[#475569] space-y-3">
+        <div class="flex items-center gap-2 text-[#0F172A] font-bold">
+          <svg class="w-4 h-4 text-[#4F46E5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>自動執行之排印與校正規則</span>
+        </div>
+        <ul class="space-y-2 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-[#4F46E5] font-bold">•</span>
+            <span><strong>雙字型自動分離</strong>：中文統一套用「標楷體」，英文字母與數字套用「Times New Roman」。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#4F46E5] font-bold">•</span>
+            <span><strong>題號與選項規範</strong>：統一大題配分格式、題號 <code class="font-en-tnr text-[#0F172A]">1.</code> 與選項 <code class="font-en-tnr text-[#0F172A]">(A) (B) (C) (D)</code>。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-[#4F46E5] font-bold">•</span>
+            <span><strong>標點格式統一</strong>：中文語境自動轉全形標點，同時保留英文句子之半形標點格式。</span>
+          </li>
+        </ul>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- 試卷排版擬真預覽與差異對照 Modal -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-[#F8FAFC] w-full max-w-5xl max-h-[92vh] rounded-2xl shadow-2xl border border-[#E2E8F0] flex flex-col overflow-hidden">
+
+      <!-- Modal 頂部列 -->
+      <div class="bg-white px-5 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            id="tab-preview"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#4F46E5] text-white transition cursor-pointer"
+          >
+            試卷擬真排版預覽
+          </button>
+          <button
+            id="tab-diff"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-[#475569] hover:bg-slate-200 transition cursor-pointer"
+          >
+            校正前後逐行對照
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="modal-layout-tag" class="hidden md:inline-block text-xs font-medium text-[#475569] bg-slate-100 px-2.5 py-1 rounded-lg"></span>
+          <button
+            id="btn-print"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>列印 / 另存 PDF</span>
+          </button>
+          <button
+            id="btn-close-modal"
+            type="button"
+            class="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100 cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal 內容區 -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-8">
+        <!-- 分頁 A：擬真試卷預覽 -->
+        <div id="view-preview">
+          <div id="print-sheet" class="paper-canvas mx-auto rounded-sm p-8 sm:p-11"></div>
+        </div>
+
+        <!-- 分頁 B：校正前後對照 -->
+        <div id="view-diff" class="hidden max-w-4xl mx-auto">
+          <div class="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden shadow-xs">
+            <div class="grid grid-cols-2 bg-slate-50 border-b border-[#E2E8F0] px-4 py-2.5 text-xs font-bold text-[#475569]">
+              <div>原始上傳內容</div>
+              <div class="text-[#4F46E5]">自動校正後（標楷體 / Times New Roman）</div>
+            </div>
+            <div id="diff-rows" class="divide-y divide-slate-100 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示氣泡 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-[#0F172A] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    /**
+     * 版面預設配置（預設為 A4 直式單欄）
+     */
+    const PRESETS = {
+      'a4-portrait-single': {
+        key: 'a4-portrait-single',
+        label: 'A4 直式單欄',
+        sub: '1 欄 · 適合英文閱讀測驗與題組',
+        widthTwips: 11906,
+        heightTwips: 16838,
+        orientation: 'portrait',
+        columns: 1,
+        spaceTwips: 0,
+        charsPerPage: 950
+      },
+      'a4-landscape-single': {
+        key: 'a4-landscape-single',
+        label: 'A4 橫式單欄',
+        sub: '1 欄 · 寬幅版面與手寫作答卷',
+        widthTwips: 16838,
+        heightTwips: 11906,
+        orientation: 'landscape',
+        columns: 1,
+        spaceTwips: 0,
+        charsPerPage: 1050
+      },
+      'b4-landscape': {
+        key: 'b4-landscape',
+        label: 'B4 橫式雙欄',
+        sub: '2 欄 · 大考中心雙欄卷',
+        widthTwips: 20636,
+        heightTwips: 14570,
+        orientation: 'landscape',
+        columns: 2,
+        spaceTwips: 425,
+        charsPerPage: 1500
+      },
+      'b4-portrait': {
+        key: 'b4-portrait',
+        label: 'B4 直式雙欄',
+        sub: '2 欄 · 直式評量範本',
+        widthTwips: 14570,
+        heightTwips: 20636,
+        orientation: 'portrait',
+        columns: 2,
+        spaceTwips: 425,
+        charsPerPage: 1400
+      }
+    };
+
+    const appState = {
+      selectedPreset: 'a4-portrait-single',
+      fileName: '',
+      rawLines: [],
+      correctedLines: [],
+      lintIssues: [],
+      stats: { section: 0, question: 0, option: 0, punct: 0, enCase: 0 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * 切換版面卡片（單一狀態管理，絕無重複事件）
+     */
+    function selectPreset(presetKey) {
+      if (!PRESETS[presetKey]) return;
+      appState.selectedPreset = presetKey;
+      document.querySelectorAll('.preset-card').forEach(card => {
+        const active = card.dataset.preset === presetKey;
+        card.classList.toggle('selected', active);
+        const dot = card.querySelector('.radio-dot');
+        const inner = dot.querySelector('span');
+        if (active) {
+          dot.className = 'radio-dot w-4 h-4 rounded-full border-2 border-[#4F46E5] flex items-center justify-center mt-0.5';
+          inner.className = 'w-2 h-2 rounded-full bg-[#4F46E5]';
+        } else {
+          dot.className = 'radio-dot w-4 h-4 rounded-full border border-[#94A3B8] flex items-center justify-center mt-0.5';
+          inner.className = 'w-2 h-2 rounded-full bg-transparent';
+        }
+      });
+      if (appState.rawLines.length) {
+        updateStatusUI();
+      }
+    }
+
+    document.querySelectorAll('.preset-card').forEach(card => {
+      card.addEventListener('click', () => selectPreset(card.dataset.preset));
+    });
+
+    /**
+     * 折疊文字編輯抽屜
+     */
+    document.getElementById('btn-toggle-editor').addEventListener('click', () => {
+      document.getElementById('editor-drawer').classList.toggle('hidden');
+      document.getElementById('editor-arrow').classList.toggle('rotate-90');
+    });
+
+    document.getElementById('btn-apply-text').addEventListener('click', () => {
+      const lines = document.getElementById('raw-text-input').value
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (!lines.length) {
+        showToast('請先輸入或貼上考卷文字');
+        return;
+      }
+      if (!appState.fileName) {
+        appState.fileName = '手動貼上考卷內容.docx';
+      }
+      appState.rawLines = lines;
+      document.getElementById('dropzone-title').textContent = appState.fileName;
+      document.getElementById('dropzone-subtitle').textContent = `已載入 ${lines.length} 行段落`;
+      runExamCorrection();
+      showToast('已套用文字並完成智慧診斷');
+    });
+
+    /**
+     * 檔案拖曳與上傳解析 (.docx)
+     */
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropzone.classList.add('drag-over');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+    });
+
+    async function handleFileUpload(file) {
+      appState.fileName = file.name;
+      document.getElementById('dropzone-title').textContent = file.name;
+      document.getElementById('dropzone-subtitle').textContent = '正在解析文件段落...';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const xmlFile = zip.file('word/document.xml');
+        if (!xmlFile) throw new Error('非標準 .docx 結構');
+
+        const xmlStr = await xmlFile.async('string');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+        const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'));
+
+        const extracted = paragraphs.map(p => {
+          const texts = Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent);
+          return texts.join('').trim();
+        }).filter(Boolean);
+
+        if (!extracted.length) throw new Error('文件中無可用文字');
+
+        appState.rawLines = extracted;
+        document.getElementById('raw-text-input').value = extracted.join('\n');
+        document.getElementById('dropzone-subtitle').textContent = `已解析 ${extracted.length} 行試題段落`;
+        runExamCorrection();
+        showToast('考卷解析完成，已執行自動格式校正');
+      } catch (err) {
+        document.getElementById('dropzone-subtitle').textContent = '解析失敗，請確認為有效 .docx 檔';
+        showToast('無法解析該檔案：' + err.message);
+      }
+    }
+
+    /**
+     * 內建英文診斷測試考卷（含小數點 3.14、跳號 3->5、第 7 題缺 (D)、大小寫不一致與括號未閉合）
+     */
+    function getBuiltInEnglishSample() {
+      return [
+        '一、字彙與文法選擇(每題2分,共16分)',
+        '1、The circumference of a circle is approximately 3.14 times its diameter, which is an essential rule in geometry.',
+        '(a) approximate (B) approximately (C) approximation (D) approximated',
+        '2. Hardly ______ the classroom when the bell rang for the midterm examination.',
+        'A. had the teacher entered B. the teacher had entered C. has the teacher entered D. did the teacher entered',
+        '3. If it ______ tomorrow, we will postpone the outdoor English drama contest until next Friday.',
+        '(A) rains (B) will rain (C) rained (D) had rained',
+        '5、The manager insisted that every employee ______ the safety guidelines before operating the machine.',
+        '(A) follow (B) follows (C) followed (D) following',
+        '6. Not only his parents but also his younger sister ______ looking forward to visiting London this summer.',
+        '(A) is (B) are (C) were (D) have been',
+        '7. Learning a foreign language requires patience and consistent practice (especially when mastering pronunciation.',
+        '(A) Therefore (B) However (C) Moreover',
+        '二、綜合測驗與閱讀理解（每題 3 分，共 6 分）',
+        '8. Many scientists believe that artificial intelligence will transform modern education, ______ teachers still play an irreplaceable role in guiding students.',
+        '(A) yet (B) so (C) for (D) nor'
+      ];
+    }
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      const lines = getBuiltInEnglishSample();
+      appState.fileName = '英文科綜合測驗_格式診斷範例.docx';
+      appState.rawLines = lines;
+      document.getElementById('raw-text-input').value = lines.join('\n');
+      document.getElementById('dropzone-title').textContent = appState.fileName;
+      document.getElementById('dropzone-subtitle').textContent = '已載入內建測試考卷（含跳號、缺選項與大小寫診斷案例）';
+      runExamCorrection();
+      showToast('已載入英文測試考卷並完成智慧診斷');
+    });
+
+    /**
+     * 核心格式校正與智慧試卷診斷引擎
+     */
+    function runExamCorrection() {
+      if (!appState.rawLines.length) {
+        showToast('請先上傳考卷或載入測試考卷');
+        return;
+      }
+
+      const isEnglish = /英|English/i.test(document.getElementById('meta-subject').value);
+      const stats = { section: 0, question: 0, option: 0, punct: 0, enCase: 0 };
+      const corrected = [];
+      const lintIssues = [];
+
+      let expectedQNum = 1;
+      let currentQNum = null;
+      let currentQLineIdx = null;
+      let collectedOptions = [];
+
+      function flushQuestionCheck() {
+        if (currentQNum !== null && collectedOptions.length > 0 && collectedOptions.length < 4) {
+          lintIssues.push({
+            type: 'error',
+            title: `第 ${currentQNum} 題選項不足 4 個`,
+            detail: `目前僅偵測到 ${collectedOptions.length} 個選項（${collectedOptions.map(o => '(' + o.letter + ')').join(' ')}），疑漏列選項。`
+          });
+        }
+        collectedOptions = [];
+      }
+
+      appState.rawLines.forEach((rawLine, idx) => {
+        let line = rawLine.trim();
+
+        // 1. 檢查括號是否成對閉合
+        const openCount = (line.match(/[（(]/g) || []).length;
+        const closeCount = (line.match(/[）)]/g) || []).length;
+        if (openCount !== closeCount) {
+          lintIssues.push({
+            type: 'warning',
+            title: `第 ${idx + 1} 行括號未成對閉合`,
+            detail: `偵測到左括號 ${openCount} 個、右括號 ${closeCount} 個：「${line.slice(0, 36)}...」`
+          });
+        }
+
+        // 2. 大題標題配分統一（例如：一、字彙選擇（每題 2 分，共 16 分））
+        if (/^[一二三四五六七八九十]+[、.．]/.test(line)) {
+          flushQuestionCheck();
+          currentQNum = null;
+          const orig = line;
+          line = line
+            .replace(/^([一二三四五六七八九十]+)[.．]\s*/, '$1、')
+            .replace(/\s*[(（]\s*每題\s*(\d+)\s*分\s*[,，、]?\s*共\s*(\d+)\s*分\s*[)）]/, '（每題 $1 分，共 $2 分）');
+          if (line !== orig) stats.section++;
+        }
+
+        // 3. 題號格式統一為「1. 」並偵測跳號
+        const qMatch = line.match(/^(\d+)\s*[、．.)）]\s*(.*)$/);
+        if (qMatch && !/^[A-D]/i.test(line)) {
+          flushQuestionCheck();
+          const num = parseInt(qMatch[1], 10);
+          let body = qMatch[2];
+
+          if (num !== expectedQNum) {
+            lintIssues.push({
+              type: 'error',
+              title: `題號跳號異常：第 ${num} 題（預期為第 ${expectedQNum} 題）`,
+              detail: `前一題為第 ${expectedQNum - 1} 題，此處直接跳至第 ${num} 題，請確認是否漏題。`
+            });
+          }
+          expectedQNum = num + 1;
+          currentQNum = num;
+          currentQLineIdx = idx;
+
+          // 英文句首自動大寫
+          if (isEnglish && /^[a-z]/.test(body)) {
+            body = body.charAt(0).toUpperCase() + body.slice(1);
+            stats.enCase++;
+          }
+
+          const formattedQ = `${num}. ${body}`;
+          if (formattedQ !== line) stats.question++;
+          line = formattedQ;
+        }
+
+        // 4. 選項代號統一為 (A) (B) (C) (D) 並偵測英文選項首字母大小寫一致性
+        const hasOptions = /(?:^|\s)[(（]?[A-Da-d][)）.．、]\s*/.test(line) && !/^\d+\./.test(line);
+        if (hasOptions) {
+          const origOptLine = line;
+          // 將 A. / a) / （A） 等統一轉為 (A)
+          line = line.replace(/(^|\s)[(（]?([A-Da-d])[)）.．、]\s*/g, (_, prefix, letter) => {
+            return `${prefix}(${letter.toUpperCase()}) `;
+          }).trim();
+
+          if (line !== origOptLine) stats.option++;
+
+          // 解析該行所有選項內容
+          const optRegex = /\(([A-D])\)\s*([^(]+?)(?=\s*\([A-D]\)|$)/g;
+          let m;
+          const rowOpts = [];
+          while ((m = optRegex.exec(line)) !== null) {
+            rowOpts.push({ letter: m[1], text: m[2].trim() });
+          }
+
+          if (rowOpts.length > 0) {
+            collectedOptions.push(...rowOpts);
+
+            // 檢查英文科同題選項首字母大小寫是否不一致
+            if (isEnglish && rowOpts.length >= 2) {
+              const firstChars = rowOpts.map(o => o.text.charAt(0)).filter(ch => /[A-Za-z]/.test(ch));
+              const upperCount = firstChars.filter(ch => ch === ch.toUpperCase()).length;
+              const lowerCount = firstChars.filter(ch => ch === ch.toLowerCase()).length;
+
+              if (upperCount > 0 && lowerCount > 0) {
+                lintIssues.push({
+                  type: 'warning',
+                  title: `第 ${currentQNum || '?'} 題選項大小寫不一致`,
+                  detail: `同題選項首字母同時出現大寫與小寫，已自動依多數格式統一。`
+                });
+                const targetUpper = upperCount >= lowerCount;
+                line = line.replace(/\(([A-D])\)\s*([A-Za-z])/g, (_, l, ch) => {
+                  return `(${l}) ${targetUpper ? ch.toUpperCase() : ch.toLowerCase()}`;
+                });
+                stats.enCase++;
+              }
+            }
+          }
+        }
+
+        // 5. 中文全形標點統一（保護英文句子與 3.14 小數點）
+        const beforePunct = line;
+        // 保護數字小數點 (如 3.14)
+        line = line.replace(/(\d)\.(\d)/g, '$1__DECIMAL_DOT__$2');
+        // 若該行包含中文字元，將中文旁的半形逗號、句號、冒號、問號轉為全形
+        if (/[\u4e00-\u9fa5]/.test(line)) {
+          line = line
+            .replace(/([\u4e00-\u9fa50-9）)])\s*,\s*/g, '$1，')
+            .replace(/([\u4e00-\u9fa5])\s*\.\s*(?=$|[\u4e00-\u9fa5])/g, '$1。')
+            .replace(/([\u4e00-\u9fa5])\s*:\s*/g, '$1：')
+            .replace(/([\u4e00-\u9fa5])\s*\?\s*/g, '$1？');
+        }
+        line = line.replace(/__DECIMAL_DOT__/g, '.');
+        if (line !== beforePunct) stats.punct++;
+
+        corrected.push(line);
+      });
+
+      flushQuestionCheck();
+
+      appState.correctedLines = corrected;
+      appState.lintIssues = lintIssues;
+      appState.stats = stats;
+
+      updateStatusUI();
+    }
+
+    /**
+     * 更新右側狀態卡片與智慧診斷清單
+     */
+    function updateStatusUI() {
+      const preset = PRESETS[appState.selectedPreset];
+      const totalChars = appState.correctedLines.join('').length;
+      const estPages = Math.max(1, Math.ceil(totalChars / preset.charsPerPage));
+      const targetPages = document.getElementById('meta-pages').value.trim();
+      const totalFixes = Object.values(appState.stats).reduce((a, b) => a + b, 0);
+
+      const badge = document.getElementById('status-badge');
+      if (appState.lintIssues.length > 0) {
+        badge.textContent = `發現 ${appState.lintIssues.length} 項提醒`;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+      } else {
+        badge.textContent = '格式檢查通過';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+
+      const pageNote = targetPages ? ` / 目標 ${targetPages} 頁` : '';
+
+      document.getElementById('status-content').innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+            <span class="font-bold text-[#0F172A] truncate max-w-[175px]" title="${escapeHtml(appState.fileName)}">${escapeHtml(appState.fileName)}</span>
+            <span class="text-[#4F46E5] font-semibold">${preset.label}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white p-2.5 rounded-lg border border-[#E2E8F0]">
+              <div class="text-[11px] text-[#64748B]">自動修正項目</div>
+              <div class="text-sm font-bold text-[#10B981] mt-0.5">${totalFixes} 處已校正</div>
+            </div>
+            <div class="bg-white p-2.5 rounded-lg border border-[#E2E8F0]">
+              <div class="text-[11px] text-[#64748B]">預估試卷頁數</div>
+              <div class="text-sm font-bold text-[#0F172A] mt-0.5">約 ${estPages} 頁<span class="text-[11px] font-normal text-[#64748B]">${pageNote}</span></div>
+            </div>
+          </div>
+          <div class="text-[11.5px] text-[#64748B]">
+            大題配分 ${appState.stats.section} 處 · 題號 ${appState.stats.question} 處 · 選項代號 ${appState.stats.option} 處 · 標點/大小寫 ${appState.stats.punct + appState.stats.enCase} 處
+          </div>
+        </div>
+      `;
+
+      const lintSec = document.getElementById('linting-section');
+      const lintPill = document.getElementById('lint-summary-pill');
+      const lintCards = document.getElementById('lint-cards');
+      lintSec.classList.remove('hidden');
+
+      if (appState.lintIssues.length === 0) {
+        lintPill.textContent = '0 項異常';
+        lintPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        lintCards.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900">
+            ✓ 題號連貫、選項齊全、大小寫一致且所有括號皆成對閉合。
+          </div>
+        `;
+      } else {
+        lintPill.textContent = `${appState.lintIssues.length} 項提醒`;
+        lintPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        lintCards.innerHTML = appState.lintIssues.map(item => {
+          const isErr = item.type === 'error';
+          return `
+            <div class="p-3 rounded-xl border ${isErr ? 'bg-rose-50/70 border-rose-200 text-rose-950' : 'bg-amber-50/70 border-amber-200 text-amber-950'} text-xs">
+              <div class="font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${isErr ? 'bg-rose-500' : 'bg-amber-500'}"></span>
+                <span>${escapeHtml(item.title)}</span>
+              </div>
+              <p class="mt-1 text-[11.5px] opacity-85 leading-relaxed">${escapeHtml(item.detail)}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('btn-open-preview').classList.remove('hidden');
+    }
+
+    /**
+     * 將中英文混合字串拆分為標楷體與 Times New Roman HTML 片段
+     */
+    function renderDualFontHtml(text) {
+      const tokens = String(text).split(/([A-Za-z0-9_.,:;?!'"()\[\]{}\-+/=%$#@&*<>]+)/g);
+      return tokens.map(tok => {
+        if (!tok) return '';
+        if (/^[A-Za-z0-9_.,:;?!'"()\[\]{}\-+/=%$#@&*<>]+$/.test(tok)) {
+          return `<span class="font-en-tnr">${escapeHtml(tok)}</span>`;
+        }
+        return `<span class="font-zh-kai">${escapeHtml(tok)}</span>`;
+      }).join('');
+    }
+
+    /**
+     * 將中英文混合字串拆分為 docx.js TextRun 陣列（中文標楷體 / 英文 Times New Roman）
+     */
+    function buildDualFontRuns(text, TextRun, opts = {}) {
+      const tokens = String(text).split(/([A-Za-z0-9_.,:;?!'"()\[\]{}\-+/=%$#@&*<>]+)/g);
+      return tokens.filter(Boolean).map(tok => {
+        const isEn = /^[A-Za-z0-9_.,:;?!'"()\[\]{}\-+/=%$#@&*<>]+$/.test(tok);
+        return new TextRun({
+          text: tok,
+          font: isEn ? 'Times New Roman' : '標楷體',
+          size: opts.size || 22,
+          bold: Boolean(opts.bold)
+        });
+      });
+    }
+
+    /**
+     * 組裝動態試卷表頭（未填寫欄位自動隱藏）
+     */
+    function getHeaderData() {
+      const school = document.getElementById('meta-school').value.trim();
+      const semester = document.getElementById('meta-semester').value.trim();
+      const examName = document.getElementById('meta-exam-name').value.trim();
+      const subject = document.getElementById('meta-subject').value.trim();
+      const teacher = document.getElementById('meta-teacher').value.trim();
+      const grade = document.getElementById('meta-grade').value.trim();
+      const className = document.getElementById('meta-class').value.trim();
+      const duration = document.getElementById('meta-duration').value.trim();
+
+      const titleLine = [school, semester, examName].filter(Boolean).join(' ');
+      const metaItems = [];
+      if (subject) metaItems.push(`科目：${subject}`);
+      const gc = [grade, className].filter(Boolean).join(' ');
+      if (gc) metaItems.push(`年級班級：${gc}`);
+      if (teacher) metaItems.push(`命題教師：${teacher}`);
+      if (duration) metaItems.push(`時間：${duration}`);
+      metaItems.push('座號：____  姓名：__________  得分：______');
+
+      return { titleLine, metaItems };
+    }
+
+    /**
+     * 匯出真實可下載的 .docx 檔案
+     */
+    async function exportDocxFile() {
+      if (!appState.correctedLines.length) {
+        showToast('請先上傳考卷或載入英文測試考卷');
+        return;
+      }
+
+      try {
+        const { Document, Packer, Paragraph, TextRun, AlignmentType, PageOrientation, BorderStyle } = window.docx;
+        const preset = PRESETS[appState.selectedPreset];
+        const header = getHeaderData();
+        const children = [];
+
+        if (header.titleLine) {
+          children.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 80 },
+              children: buildDualFontRuns(header.titleLine, TextRun, { size: 32, bold: true })
+            })
+          );
+        }
+
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 160 },
+            border: {
+              bottom: { color: '000000', space: 4, style: BorderStyle.SINGLE, size: 12 }
+            },
+            children: buildDualFontRuns(header.metaItems.join('   '), TextRun, { size: 20 })
+          })
+        );
+
+        appState.correctedLines.forEach(line => {
+          const isSection = /^[一二三四五六七八九十]+、/.test(line);
+          const isQuestion = /^\d+\.\s+/.test(line);
+          const isOption = /^\([A-D]\)/.test(line);
+
+          if (isSection) {
+            children.push(new Paragraph({
+              spacing: { before: 160, after: 60, line: 320 },
+              indent: { left: 280, hanging: 280 },
+              children: buildDualFontRuns(line, TextRun, { size: 23, bold: true })
+            }));
+          } else if (isQuestion) {
+            children.push(new Paragraph({
+              spacing: { before: 50, after: 40, line: 300 },
+              indent: { left: 320, hanging: 320 },
+              children: buildDualFontRuns(line, TextRun, { size: 22 })
+            }));
+          } else if (isOption) {
+            children.push(new Paragraph({
+              spacing: { before: 20, after: 50, line: 300 },
+              indent: { left: 320 },
+              children: buildDualFontRuns(line, TextRun, { size: 22 })
+            }));
+          } else {
+            children.push(new Paragraph({
+              spacing: { before: 30, after: 30, line: 300 },
+              indent: { left: 240 },
+              children: buildDualFontRuns(line, TextRun, { size: 22 })
+            }));
+          }
+        });
+
+        const sectionProps = {
+          page: {
+            size: {
+              width: preset.widthTwips,
+              height: preset.heightTwips,
+              orientation: preset.orientation === 'landscape' ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT
+            },
+            margin: { top: 720, bottom: 720, left: 850, right: 850 }
+          }
+        };
+
+        if (preset.columns > 1) {
+          sectionProps.column = {
+            count: preset.columns,
+            space: preset.spaceTwips,
+            equalWidth: true
+          };
+        }
+
+        const doc = new Document({
+          sections: [{ properties: sectionProps, children }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const subj = document.getElementById('meta-subject').value.trim() || '考卷';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${subj}_格式校正版(${preset.label}).docx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`已成功匯出「${preset.label}」Word 檔案！`);
+      } catch (err) {
+        showToast('匯出 Word 失敗：' + err.message);
+      }
+    }
+
+    document.getElementById('btn-analyze').addEventListener('click', runExamCorrection);
+    document.getElementById('btn-export-docx').addEventListener('click', exportDocxFile);
+
+    /**
+     * 試卷擬真預覽與對照 Modal 控制
+     */
+    const modal = document.getElementById('preview-modal');
+
+    document.getElementById('btn-open-preview').addEventListener('click', () => {
+      const preset = PRESETS[appState.selectedPreset];
+      const header = getHeaderData();
+      document.getElementById('modal-layout-tag').textContent = `${preset.label} · ${preset.sub}`;
+
+      const sheet = document.getElementById('print-sheet');
+      sheet.style.maxWidth = preset.orientation === 'landscape' ? '1020px' : '760px';
+
+      const bodyHtml = appState.correctedLines.map(line => {
+        if (/^[一二三四五六七八九十]+、/.test(line)) {
+          return `<div class="font-bold text-[15px] mt-4 mb-1.5">${renderDualFontHtml(line)}</div>`;
+        }
+        if (/^\([A-D]\)/.test(line)) {
+          return `<div class="pl-6 text-[13.5px] mb-1.5">${renderDualFontHtml(line)}</div>`;
+        }
+        return `<div class="pl-5 -indent-5 text-[13.5px] leading-relaxed mb-1">${renderDualFontHtml(line)}</div>`;
+      }).join('');
+
+      sheet.innerHTML = `
+        <div class="text-center border-b-2 border-black pb-2.5 mb-4">
+          ${header.titleLine ? `<div class="text-xl font-bold tracking-wide mb-1.5">${renderDualFontHtml(header.titleLine)}</div>` : ''}
+          <div class="text-xs flex flex-wrap justify-between gap-2 px-1">
+            ${header.metaItems.map(i => `<span>${renderDualFontHtml(i)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="${preset.columns === 1 ? 'cols-1' : 'cols-2'}">
+          ${bodyHtml}
+        </div>
+      `;
+
+      // 渲染逐行差異對照
+      const diffRows = document.getElementById('diff-rows');
+      diffRows.innerHTML = appState.rawLines.map((orig, i) => {
+        const fixed = appState.correctedLines[i] || '';
+        const changed = orig !== fixed;
+        return `
+          <div class="grid grid-cols-2 px-4 py-2.5 gap-4 ${changed ? 'bg-indigo-50/35' : ''}">
+            <div class="text-[#64748B] break-words">${escapeHtml(orig)}</div>
+            <div class="text-[#0F172A] break-words">
+              ${changed ? '<span class="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-[#4F46E5] mr-1">已校正</span>' : ''}
+              ${renderDualFontHtml(fixed)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      switchModalTab('preview');
+      modal.classList.remove('hidden');
+    });
+
+    function switchModalTab(tab) {
+      const isPreview = tab === 'preview';
+      document.getElementById('view-preview').classList.toggle('hidden', !isPreview);
+      document.getElementById('view-diff').classList.toggle('hidden', isPreview);
+      document.getElementById('tab-preview').className = isPreview
+        ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#4F46E5] text-white transition cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-[#475569] hover:bg-slate-200 transition cursor-pointer';
+      document.getElementById('tab-diff').className = !isPreview
+        ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#4F46E5] text-white transition cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-[#475569] hover:bg-slate-200 transition cursor-pointer';
+    }
+
+    document.getElementById('tab-preview').addEventListener('click', () => switchModalTab('preview'));
+    document.getElementById('tab-diff').addEventListener('click', () => switchModalTab('diff'));
+    document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    /**
+     * 重設表單（恢復 A4 直式單欄、科別英文、其餘清空）
+     */
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      appState.fileName = '';
+      appState.rawLines = [];
+      appState.correctedLines = [];
+      appState.lintIssues = [];
+      fileInput.value = '';
+      document.getElementById('raw-text-input').value = '';
+
+      selectPreset('a4-portrait-single');
+
+      ['meta-school', 'meta-semester', 'meta-exam-name', 'meta-teacher', 'meta-grade', 'meta-class', 'meta-duration', 'meta-pages']
+        .forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('meta-subject').value = '英文';
+
+      document.getElementById('dropzone-title').textContent = '拖曳或點擊上傳 Word 檔';
+      document.getElementById('dropzone-subtitle').textContent = '自動套用標楷體與 Times New Roman 雙字型規範';
+      document.getElementById('status-badge').textContent = '等待檔案';
+      document.getElementById('status-badge').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-[#64748B]';
+      document.getElementById('status-content').innerHTML = `
+        <p class="font-semibold text-[#0F172A] mb-1">尚未選擇考卷</p>
+        <p>請在左側上傳 <code class="font-en-tnr bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">.docx</code> 檔，或點擊右上角「<strong>載入英文測試考卷</strong>」立即體驗自動校正與診斷。</p>
+      `;
+      document.getElementById('linting-section').classList.add('hidden');
+      document.getElementById('btn-open-preview').classList.add('hidden');
+      showToast('已重設為預設狀態（A4 直式單欄 / 英文科）');
+    });
+  </script>
+</body>
+</html>
