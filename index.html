@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emily 的英文百寶袋</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #faf6ee; color: #5e4b61; font: 1rem/1.65 system-ui, sans-serif; }
+    main { width: min(66rem, calc(100% - 2rem)); margin: 3rem auto; }
+    header { background: #f1e5f2; color: #8d438e; border: 1px solid #e5d2e5; padding: clamp(1.5rem, 6vw, 4rem); border-radius: 1.4rem; }
+    h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.2; margin: 0; }
+    header p { margin-bottom: 0; }
+    #tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+    article { background: #fffdf8; padding: 1.4rem; border: 1px solid #e8ddd2; border-radius: 1rem; }
+    article > :first-child { margin-top: 0; }
+    article > :last-child { margin-bottom: 0; }
+    h3 { margin: .4rem 0; font-size: 1.35rem; }
+    a { color: #8d438e; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid #8d438e; outline-offset: 4px; }
+    .category, .status { color: #776479; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Emily 的英文百寶袋</h1>
+      <p>我做的英文教學小工具，從學習單生成器到課堂小遊戲。</p>
+    </header>
+    <section aria-labelledby="tools-heading">
+      <h2 id="tools-heading">教學工具</h2>
+      <div id="tools"></div>
+    </section>
+  </main>
+  <script>
+    // 工具清單：新增工具時，複製一筆 { ... }, 並修改引號裡的內容。
+    // url 可填完整分享網址，或填 ./worksheet.html 這類同資料夾的檔名。
+    // 還沒有網址時可留空。note 不需要時也可留空。
+    const tools = [
+      {
+        title: "單字配對學習單生成器",
+        category: "備課",
+        description: "貼上英文單字與中文意思，產生可列印的配對題。",
+        url: "",
+        note: ""
+      },
+      {
+        title: "篇章結構練習",
+        category: "閱讀教學",
+        description: "練習辨識文章是依比較、因果或時間順序組織。",
+        url: "",
+        note: ""
+      },
+    ];
+
+    const list = document.querySelector("#tools");
+
+    for (const tool of tools) {
+      const card = document.createElement("article");
+      const category = document.createElement("div");
+      category.className = "category";
+      category.textContent = tool.category;
+
+      const heading = document.createElement("h3");
+      if (tool.url.trim()) {
+        const link = document.createElement("a");
+        link.href = tool.url.trim();
+        link.textContent = tool.title;
+        heading.append(link);
+      } else {
+        heading.textContent = tool.title;
+      }
+
+      const description = document.createElement("p");
+      description.textContent = tool.description;
+      card.append(category, heading, description);
+
+      if (tool.note.trim()) {
+        const note = document.createElement("p");
+        note.textContent = "教學紀錄｜" + tool.note;
+        card.append(note);
+      }
+      if (!tool.url.trim()) {
+        const status = document.createElement("p");
+        status.className = "status";
+        status.textContent = "尚未上架";
+        card.append(status);
+      }
+      list.append(card);
+    }
+  </script>
+</body>
+</html>
