@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英語克漏字學習單生成器 | English Cloze Worksheet Generator</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --secondary: #475569;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #0ea5e9;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Header & Step Indicator */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.5px;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .step-badge.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: currentColor;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+    }
+
+    .step-badge.active .step-num {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .step-badge:not(.active) .step-num {
+      background: #94a3b8;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1120px;
+      margin: 1.75rem auto;
+      padding: 0 1.25rem 4rem;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Form Controls */
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #fff;
+      border-color: #cbd5e1;
+      color: var(--text);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-soft {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-danger-soft {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-lg {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+    }
+
+    /* Letter Hint Controls */
+    .hint-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .hint-modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .hint-mode-btn {
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--secondary);
+      transition: all 0.15s;
+    }
+
+    .hint-mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .custom-hint-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 0.88rem;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+      margin-left: 0.4rem;
+    }
+
+    .stepper button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #f1f5f9;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .stepper button:hover {
+      background: #e2e8f0;
+    }
+
+    .stepper span {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .hint-example-badge {
+      margin-left: auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.9rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Interactive Passage Area */
+    .passage-editor {
+      background: #fff;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1.5rem;
+      font-size: 1.15rem;
+      line-height: 2.1;
+      min-height: 180px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      user-select: none;
+    }
+
+    .word-token {
+      display: inline-block;
+      padding: 0 3px;
+      margin: 0 1px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-bottom: 2px solid transparent;
+    }
+
+    .word-token:hover {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .word-token.selected {
+      background-color: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-family: "Courier New", Courier, monospace;
+      padding: 1px 6px;
+      border: 1px dashed #93c5fd;
+      border-radius: 6px;
+    }
+
+    .word-token.selected:hover {
+      background-color: #fee2e2;
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .blank-index {
+      font-size: 0.72rem;
+      vertical-align: super;
+      color: var(--text-muted);
+      margin-right: 2px;
+      font-family: sans-serif;
+    }
+
+    /* Word Bank Chips */
+    .word-bank-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      min-height: 48px;
+      padding: 0.75rem;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+    }
+
+    .bank-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .bank-chip.distractor {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+
+    .bank-chip button {
+      border: none;
+      background: none;
+      color: #94a3b8;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .bank-chip button:hover {
+      color: var(--danger);
+    }
+
+    .distractor-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+    }
+
+    /* Preview Sheet (A4 Style) */
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .preview-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .checkbox-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .a4-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .a4-page {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 280mm;
+      background: #fff;
+      padding: 20mm 18mm;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12);
+      border: 1px solid #e2e8f0;
+      color: #111827;
+      font-family: "Times New Roman", "Noto Serif TC", Georgia, serif;
+    }
+
+    .ws-header {
+      border-bottom: 2px solid #111827;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .ws-title {
+      font-size: 22pt;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .ws-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5pt;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    .ws-instruction {
+      font-size: 11.5pt;
+      font-style: italic;
+      margin-bottom: 16px;
+      color: #374151;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    .ws-passage {
+      font-size: 13.5pt;
+      line-height: 2.15;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      margin-bottom: 26px;
+    }
+
+    .ws-blank {
+      display: inline-block;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 0 3px;
+      color: #111827;
+    }
+
+    .ws-blank-num {
+      font-family: "Times New Roman", serif;
+      font-size: 9.5pt;
+      vertical-align: super;
+      font-weight: normal;
+      margin-right: 1px;
+    }
+
+    .ws-answer-inline {
+      color: #dc2626;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      padding: 0 4px;
+    }
+
+    .ws-wordbank-box {
+      border: 1.5px solid #111827;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-top: 12px;
+    }
+
+    .ws-wordbank-title {
+      font-size: 11pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      font-family: "Noto Sans TC", sans-serif;
+      color: #111827;
+    }
+
+    .ws-wordbank-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px 16px;
+      font-size: 12.5pt;
+    }
+
+    @media (max-width: 600px) {
+      .ws-wordbank-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .a4-page {
+        padding: 1.25rem;
+      }
+    }
+
+    .ws-answer-key-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px 16px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #9ca3af;
+      font-size: 11.5pt;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    .empty-tip {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">Cloze</div>
+        <div>
+          <h1>英語克漏字學習單生成器</h1>
+          <p>點擊單字挖空・自訂前後字母提示・一鍵預覽列印</p>
+        </div>
+      </div>
+      <div class="steps">
+        <button class="step-badge active" id="navStep1" onclick="switchStep(1)">
+          <span class="step-num">1</span> 編輯文章與挖空
+        </button>
+        <button class="step-badge" id="navStep2" onclick="switchStep(2)">
+          <span class="step-num">2</span> 預覽與列印學習單
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- STEP 1: EDITOR -->
+    <section id="step1View" class="view-section active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📝 第一步：輸入文章與學習單資訊</div>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-soft" onclick="loadSampleArticle()">載入範例文章</button>
+            <button class="btn btn-outline" onclick="clearArticle()">清空文章</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div>
+            <label for="wsTitleInput">學習單標題</label>
+            <input type="text" id="wsTitleInput" value="English Cloze Practice Worksheet" placeholder="輸入學習單標題..." />
+          </div>
+          <div>
+            <label for="wsInstructionInput">作答說明 (Directions)</label>
+            <input type="text" id="wsInstructionInput" value="Directions: Fill in the blanks with the most appropriate words from the Word Bank." />
+          </div>
+        </div>
+
+        <div>
+          <label for="sourceTextarea">貼上英文文章（貼上後會自動同步至下方互動區）</label>
+          <textarea id="sourceTextarea" placeholder="請在此貼上英文短文或課文段落..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✂️ 第二步：點擊單字進行挖空 & 設定字母提示</div>
+          <span class="empty-tip" id="blankCountLabel">目前已挖空：0 個單字</span>
+        </div>
+
+        <!-- Letter Hint Controls -->
+        <div class="hint-panel">
+          <label style="margin-bottom: 0.5rem;">🔤 空格前後英文字母提示設定（即時套用至所有空格）</label>
+          <div class="hint-modes">
+            <button class="hint-mode-btn active" data-mode="none" onclick="setHintMode('none')">無字母提示 (_______)</button>
+            <button class="hint-mode-btn" data-mode="first" onclick="setHintMode('first')">顯示首字 (e______)</button>
+            <button class="hint-mode-btn" data-mode="both" onclick="setHintMode('both')">首尾字母 (e_____e)</button>
+            <button class="hint-mode-btn" data-mode="custom" onclick="setHintMode('custom')">自訂前後字母數</button>
+          </div>
+
+          <div class="custom-hint-controls">
+            <div>
+              前面顯示字母：
+              <span class="stepper">
+                <button type="button" onclick="adjustHintCount('prefix', -1)">−</button>
+                <span id="prefixCountVal">0</span>
+                <button type="button" onclick="adjustHintCount('prefix', 1)">+</button>
+              </span>
+            </div>
+            <div>
+              後面顯示字母：
+              <span class="stepper">
+                <button type="button" onclick="adjustHintCount('suffix', -1)">−</button>
+                <span id="suffixCountVal">0</span>
+                <button type="button" onclick="adjustHintCount('suffix', 1)">+</button>
+              </span>
+            </div>
+            <div class="hint-example-badge" id="hintPreviewSample">
+              範例 "example" → _______
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.65rem;">
+          💡 <strong>操作提示：</strong>直接點擊下方文章中的任何英文單字即可將其挖空；再次點擊已挖空的單字可取消挖空。
+        </p>
+
+        <div id="interactivePassage" class="passage-editor"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📦 第三步：選項詞庫 (Word Bank) 管理</div>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-outline" onclick="shuffleWordBank()">🔀 隨機打亂選項</button>
+            <button class="btn btn-outline" onclick="sortWordBankAZ()">🔤 A-Z 排序</button>
+          </div>
+        </div>
+
+        <div id="wordBankContainer" class="word-bank-list">
+          <span class="empty-tip">尚未選擇任何單字，請點擊上方文章中的單字加入選項...</span>
+        </div>
+
+        <div class="distractor-row">
+          <input type="text" id="distractorInput" placeholder="輸入額外干擾選項單字 (Distractor)，按 Enter 新增..." onkeydown="if(event.key==='Enter'){addDistractor();}" />
+          <button class="btn btn-soft" style="white-space:nowrap;" onclick="addDistractor()">＋ 加入干擾字</button>
+        </div>
+
+        <div class="footer-actions">
+          <button class="btn btn-primary btn-lg" onclick="switchStep(2)">
+            下一步：預覽學習單與列印 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: PREVIEW & PRINT -->
+    <section id="step2View" class="view-section">
+      <div class="preview-toolbar">
+        <button class="btn btn-outline" onclick="switchStep(1)">← 返回編輯文章</button>
+
+        <div class="preview-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="showBlankNumbersChk" checked onchange="renderPreview()" />
+            顯示空格題號 (1), (2)...
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="includeAnswerKeyChk" checked onchange="renderPreview()" />
+            附帶教師解答頁 (第 2 頁)
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-lg" onclick="openPrintWindow()">
+          🖨️ 跳出新視窗列印
+        </button>
+      </div>
+
+      <div id="a4PreviewContainer" class="a4-container"></div>
+    </section>
+  </main>
+
+  <script>
+    // Application State
+    const state = {
+      tokens: [], // { id, text, isWord, selected }
+      prefixLen: 0,
+      suffixLen: 0,
+      hintMode: 'none', // 'none' | 'first' | 'both' | 'custom'
+      wordBankOrder: [], // array of { key, word, isDistractor }
+      distractors: []
+    };
+
+    const SAMPLE_TEXT = `Learning a new language opens doors to different cultures and perspectives. When students practice reading every day, they gradually expand their vocabulary and improve their comprehension skills. Instead of memorizing isolated word lists, encountering words in meaningful contexts helps learners remember how they are naturally used in sentences. With patience and consistent effort, anyone can become a confident communicator.`;
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      const textarea = document.getElementById('sourceTextarea');
+      textarea.addEventListener('input', () => {
+        parseArticle(textarea.value);
+      });
+      loadSampleArticle();
+    });
+
+    function loadSampleArticle() {
+      const textarea = document.getElementById('sourceTextarea');
+      textarea.value = SAMPLE_TEXT;
+      state.distractors = ['however', 'architect'];
+      parseArticle(SAMPLE_TEXT);
+      // Pre-select a few sample words for instant demonstration
+      const sampleTargets = ['perspectives', 'gradually', 'expand', 'meaningful', 'consistent'];
+      let picked = new Set();
+      state.tokens.forEach(t => {
+        if (t.isWord && sampleTargets.includes(t.text.toLowerCase()) && !picked.has(t.text.toLowerCase())) {
+          t.selected = true;
+          picked.add(t.text.toLowerCase());
+        }
+      });
+      syncWordBank();
+      renderInteractivePassage();
+    }
+
+    function clearArticle() {
+      const textarea = document.getElementById('sourceTextarea');
+      textarea.value = '';
+      state.tokens = [];
+      state.distractors = [];
+      state.wordBankOrder = [];
+      renderInteractivePassage();
+      renderWordBank();
+    }
+
+    // Tokenize text preserving punctuation, spaces, and newlines
+    function parseArticle(text) {
+      const previouslySelected = new Set(
+        state.tokens.filter(t => t.selected).map(t => t.text.toLowerCase())
+      );
+
+      // Split into English words (including internal apostrophes/hyphens) and everything else
+      const regex = /([A-Za-z]+(?:['’-][A-Za-z]+)*)|([^A-Za-z]+)/g;
+      const newTokens = [];
+      let match;
+      let idx = 0;
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match[1]) {
+          newTokens.push({
+            id: idx++,
+            text: match[1],
+            isWord: true,
+            selected: false
+          });
+        } else if (match[2]) {
+          newTokens.push({
+            id: idx++,
+            text: match[2],
+            isWord: false,
+            selected: false
+          });
+        }
+      }
+
+      state.tokens = newTokens;
+      syncWordBank();
+      renderInteractivePassage();
+    }
+
+    // Format blank with prefix/suffix letter hints
+    function formatBlankWord(word, prefixLen, suffixLen) {
+      const len = word.length;
+      if (len === 0) return '';
+
+      let p = Math.max(0, prefixLen);
+      let s = Math.max(0, suffixLen);
+
+      // Ensure at least 1 underscore remains hidden so the answer isn't completely exposed
+      if (p + s >= len) {
+        if (len === 1) {
+          p = 0;
+          s = 0;
+        } else if (p > 0 && s > 0) {
+          // Keep prefix first, trim suffix
+          if (p >= len - 1) {
+            p = len - 1;
+            s = 0;
+          } else {
+            s = len - 1 - p;
+          }
+        } else if (p > 0) {
+          p = len - 1;
+        } else if (s > 0) {
+          s = len - 1;
+        }
+      }
+
+      const hiddenCount = Math.max(1, len - p - s);
+      // Make underscores slightly wider for readability
+      const underscoreStr = '_'.repeat(Math.max(hiddenCount, 3));
+      const prefixStr = word.slice(0, p);
+      const suffixStr = s > 0 ? word.slice(len - s) : '';
+
+      return `${prefixStr}${underscoreStr}${suffixStr}`;
+    }
+
+    function setHintMode(mode) {
+      state.hintMode = mode;
+      if (mode === 'none') {
+        state.prefixLen = 0;
+        state.suffixLen = 0;
+      } else if (mode === 'first') {
+        state.prefixLen = 1;
+        state.suffixLen = 0;
+      } else if (mode === 'both') {
+        state.prefixLen = 1;
+        state.suffixLen = 1;
+      }
+      updateHintUI();
+      renderInteractivePassage();
+    }
+
+    function adjustHintCount(type, delta) {
+      if (type === 'prefix') {
+        state.prefixLen = Math.min(4, Math.max(0, state.prefixLen + delta));
+      } else {
+        state.suffixLen = Math.min(4, Math.max(0, state.suffixLen + delta));
+      }
+
+      // Update active preset button state
+      if (state.prefixLen === 0 && state.suffixLen === 0) {
+        state.hintMode = 'none';
+      } else if (state.prefixLen === 1 && state.suffixLen === 0) {
+        state.hintMode = 'first';
+      } else if (state.prefixLen === 1 && state.suffixLen === 1) {
+        state.hintMode = 'both';
+      } else {
+        state.hintMode = 'custom';
+      }
+
+      updateHintUI();
+      renderInteractivePassage();
+    }
+
+    function updateHintUI() {
+      document.querySelectorAll('.hint-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.hintMode);
+      });
+      document.getElementById('prefixCountVal').textContent = state.prefixLen;
+      document.getElementById('suffixCountVal').textContent = state.suffixLen;
+
+      const sampleFormatted = formatBlankWord('example', state.prefixLen, state.suffixLen);
+      document.getElementById('hintPreviewSample').textContent = `範例 "example" → ${sampleFormatted}`;
+    }
+
+    function toggleWordSelection(tokenId) {
+      const token = state.tokens.find(t => t.id === tokenId);
+      if (!token || !token.isWord) return;
+      token.selected = !token.selected;
+      syncWordBank();
+      renderInteractivePassage();
+    }
+
+    function renderInteractivePassage() {
+      const container = document.getElementById('interactivePassage');
+      if (state.tokens.length === 0) {
+        container.innerHTML = '<span class="empty-tip">請先在上方輸入框貼上英文文章...</span>';
+        document.getElementById('blankCountLabel').textContent = '目前已挖空：0 個單字';
+        return;
+      }
+
+      let blankCounter = 0;
+      const html = state.tokens.map(token => {
+        if (!token.isWord) {
+          return escapeHtml(token.text);
+        }
+        if (token.selected) {
+          blankCounter++;
+          const masked = formatBlankWord(token.text, state.prefixLen, state.suffixLen);
+          return `<span class="word-token selected" title="原單字：${escapeHtml(token.text)}（點擊恢復）" onclick="toggleWordSelection(${token.id})"><span class="blank-index">(${blankCounter})</span>${escapeHtml(masked)}</span>`;
+        } else {
+          return `<span class="word-token" title="點擊挖空此單字" onclick="toggleWordSelection(${token.id})">${escapeHtml(token.text)}</span>`;
+        }
+      }).join('');
+
+      container.innerHTML = html;
+      document.getElementById('blankCountLabel').textContent = `目前已挖空：${blankCounter} 個單字`;
+    }
+
+    // Word Bank Synchronization
+    function syncWordBank() {
+      const selectedWords = state.tokens
+        .filter(t => t.isWord && t.selected)
+        .map(t => ({
+          id: `token-${t.id}`,
+          tokenId: t.id,
+          word: t.text,
+          isDistractor: false
+        }));
+
+      const distractorItems = state.distractors.map((w, idx) => ({
+        id: `dist-${idx}-${w}`,
+        distractorIndex: idx,
+        word: w,
+        isDistractor: true
+      }));
+
+      const combined = [...selectedWords, ...distractorItems];
+
+      // Preserve existing order where possible, append new ones
+      const existingMap = new Map(state.wordBankOrder.map((item, idx) => [item.id, idx]));
+      combined.sort((a, b) => {
+        const idxA = existingMap.has(a.id) ? existingMap.get(a.id) : 9999;
+        const idxB = existingMap.has(b.id) ? existingMap.get(b.id) : 9999;
+        return idxA - idxB;
+      });
+
+      state.wordBankOrder = combined;
+      renderWordBank();
+    }
+
+    function renderWordBank() {
+      const container = document.getElementById('wordBankContainer');
+      if (state.wordBankOrder.length === 0) {
+        container.innerHTML = '<span class="empty-tip">尚未選擇任何單字，請點擊上方文章中的單字加入選項...</span>';
+        return;
+      }
+
+      container.innerHTML = state.wordBankOrder.map(item => {
+        if (item.isDistractor) {
+          return `<span class="bank-chip distractor" title="額外干擾選項">
+            ${escapeHtml(item.word)}
+            <button type="button" title="移除干擾字" onclick="removeDistractor(${item.distractorIndex})">×</button>
+          </span>`;
+        } else {
+          return `<span class="bank-chip">
+            ${escapeHtml(item.word)}
+            <button type="button" title="取消此空格" onclick="toggleWordSelection(${item.tokenId})">×</button>
+          </span>`;
+        }
+      }).join('');
+    }
+
+    function addDistractor() {
+      const input = document.getElementById('distractorInput');
+      const val = input.value.trim();
+      if (!val) return;
+      state.distractors.push(val);
+      input.value = '';
+      syncWordBank();
+    }
+
+    function removeDistractor(index) {
+      state.distractors.splice(index, 1);
+      syncWordBank();
+    }
+
+    function shuffleWordBank() {
+      for (let i = state.wordBankOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.wordBankOrder[i], state.wordBankOrder[j]] = [state.wordBankOrder[j], state.wordBankOrder[i]];
+      }
+      renderWordBank();
+    }
+
+    function sortWordBankAZ() {
+      state.wordBankOrder.sort((a, b) => a.word.toLowerCase().localeCompare(b.word.toLowerCase()));
+      renderWordBank();
+    }
+
+    // Navigation & Step 2 Preview
+    function switchStep(stepNum) {
+      if (stepNum === 2) {
+        const hasBlanks = state.tokens.some(t => t.selected);
+        if (!hasBlanks) {
+          alert('請先在文章中至少點擊一個單字進行挖空！');
+          return;
+        }
+        renderPreview();
+      }
+
+      document.getElementById('step1View').classList.toggle('active', stepNum === 1);
+      document.getElementById('step2View').classList.toggle('active', stepNum === 2);
+      document.getElementById('navStep1').classList.toggle('active', stepNum === 1);
+      document.getElementById('navStep2').classList.toggle('active', stepNum === 2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function buildWorksheetHTML(isTeacherKey) {
+      const title = document.getElementById('wsTitleInput').value.trim() || 'English Cloze Worksheet';
+      const instruction = document.getElementById('wsInstructionInput').value.trim();
+      const showNumbers = document.getElementById('showBlankNumbersChk').checked;
+
+      let blankIndex = 0;
+      const answers = [];
+
+      const passageHtml = state.tokens.map(token => {
+        if (!token.isWord) {
+          return escapeHtml(token.text);
+        }
+        if (token.selected) {
+          blankIndex++;
+          answers.push({ num: blankIndex, word: token.text });
+          const numBadge = showNumbers ? `<span class="ws-blank-num">(${blankIndex})</span>` : '';
+          if (isTeacherKey) {
+            return `<span class="ws-blank">${numBadge}<span class="ws-answer-inline">${escapeHtml(token.text)}</span></span>`;
+          } else {
+            const masked = formatBlankWord(token.text, state.prefixLen, state.suffixLen);
+            return `<span class="ws-blank">${numBadge}${escapeHtml(masked)}</span>`;
+          }
+        }
+        return escapeHtml(token.text);
+      }).join('');
+
+      const wordBankItemsHtml = state.wordBankOrder
+        .map(item => `<div>• ${escapeHtml(item.word)}</div>`)
+        .join('');
+
+      const answerKeySummaryHtml = isTeacherKey
+        ? `<div class="ws-answer-key-grid">
+            ${answers.map(a => `<div><strong>(${a.num})</strong> ${escapeHtml(a.word)}</div>`).join('')}
+           </div>`
+        : '';
+
+      return `
+        <div class="a4-page">
+          <div class="ws-header">
+            <div class="ws-title">${escapeHtml(title)}${isTeacherKey ? ' <span style="color:#dc2626;font-size:14pt;">[Answer Key]</span>' : ''}</div>
+            <div class="ws-meta">
+              <span>Class: ______________</span>
+              <span>Name: ______________________</span>
+              <span>No.: ______</span>
+              <span>Score: ________</span>
+            </div>
+          </div>
+          ${instruction ? `<div class="ws-instruction">${escapeHtml(instruction)}</div>` : ''}
+          <div class="ws-passage">${passageHtml}</div>
+          <div class="ws-wordbank-box">
+            <div class="ws-wordbank-title">Word Bank</div>
+            <div class="ws-wordbank-grid">${wordBankItemsHtml}</div>
+            ${answerKeySummaryHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPreview() {
+      const container = document.getElementById('a4PreviewContainer');
+      const includeKey = document.getElementById('includeAnswerKeyChk').checked;
+
+      let html = buildWorksheetHTML(false);
+      if (includeKey) {
+        html += buildWorksheetHTML(true);
+      }
+      container.innerHTML = html;
+    }
+
+    // Open Clean Print Window
+    function openPrintWindow() {
+      const includeKey = document.getElementById('includeAnswerKeyChk').checked;
+      const studentSheet = buildWorksheetHTML(false);
+      const teacherSheet = includeKey ? `<div style="page-break-before: always;"></div>${buildWorksheetHTML(true)}` : '';
+      const title = document.getElementById('wsTitleInput').value.trim() || 'Cloze Worksheet';
+
+      const printWin = window.open('', '_blank', 'width=900,height=850');
+      if (!printWin) {
+        alert('瀏覽器阻擋了彈出式視窗，請允許彈出視窗後再試一次。');
+        return;
+      }
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="zh-Hant">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(title)} - 列印預覽</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 15mm 16mm;
+            }
+            * {
+              box-sizing: border-box;
+              margin: 0;
+              padding: 0;
+            }
+            body {
+              font-family: "Times New Roman", "Noto Serif TC", Georgia, serif;
+              color: #111827;
+              background: #f3f4f6;
+            }
+            .print-bar {
+              background: #1e293b;
+              color: #fff;
+              padding: 10px 20px;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              font-family: sans-serif;
+              font-size: 14px;
+            }
+            .print-bar button {
+              background: #2563eb;
+              color: #fff;
+              border: none;
+              padding: 8px 16px;
+              border-radius: 6px;
+              font-weight: bold;
+              cursor: pointer;
+              font-size: 14px;
+            }
+            .a4-page {
+              background: #fff;
+              width: 100%;
+              max-width: 210mm;
+              margin: 16px auto;
+              padding: 16mm 16mm;
+              box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            }
+            .ws-header {
+              border-bottom: 2px solid #111827;
+              padding-bottom: 10px;
+              margin-bottom: 16px;
+            }
+            .ws-title {
+              font-size: 20pt;
+              font-weight: 700;
+              text-align: center;
+              margin-bottom: 12px;
+            }
+            .ws-meta {
+              display: flex;
+              justify-content: space-between;
+              font-size: 11pt;
+              font-family: "Noto Sans TC", sans-serif;
+            }
+            .ws-instruction {
+              font-size: 11pt;
+              font-style: italic;
+              margin-bottom: 14px;
+              color: #374151;
+              font-family: "Noto Sans TC", sans-serif;
+            }
+            .ws-passage {
+              font-size: 13pt;
+              line-height: 2.1;
+              white-space: pre-wrap;
+              word-wrap: break-word;
+              margin-bottom: 24px;
+            }
+            .ws-blank {
+              display: inline-block;
+              font-family: "Courier New", Courier, monospace;
+              font-weight: 700;
+              letter-spacing: 1px;
+              padding: 0 2px;
+            }
+            .ws-blank-num {
+              font-family: "Times New Roman", serif;
+              font-size: 9pt;
+              vertical-align: super;
+              font-weight: normal;
+              margin-right: 1px;
+            }
+            .ws-answer-inline {
+              color: #dc2626;
+              font-weight: 700;
+              text-decoration: underline;
+              text-underline-offset: 4px;
+              padding: 0 4px;
+            }
+            .ws-wordbank-box {
+              border: 1.5px solid #111827;
+              border-radius: 6px;
+              padding: 12px 16px;
+            }
+            .ws-wordbank-title {
+              font-size: 10.5pt;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+              margin-bottom: 8px;
+              font-family: "Noto Sans TC", sans-serif;
+            }
+            .ws-wordbank-grid {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 8px 14px;
+              font-size: 12pt;
+            }
+            .ws-answer-key-grid {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 6px 14px;
+              margin-top: 14px;
+              padding-top: 10px;
+              border-top: 1px solid #9ca3af;
+              font-size: 11pt;
+              font-family: "Noto Sans TC", sans-serif;
+            }
+            @media print {
+              body {
+                background: #fff;
+              }
+              .print-bar {
+                display: none !important;
+              }
+              .a4-page {
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                max-width: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-bar">
+            <span>學習單列印預覽模式（建議紙張大小：A4）</span>
+            <button onclick="window.print()">立即列印 / 另存 PDF</button>
+          </div>
+          ${studentSheet}
+          ${teacherSheet}
+          <script>
+            window.onload = function() {
+              setTimeout(function() {
+                window.print();
+              }, 300);
+            };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
