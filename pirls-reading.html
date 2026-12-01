@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高中英文閱讀題組｜Emily 的英文百寶袋</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #faf6ee; color: #503d54; font: 1rem/1.65 system-ui, sans-serif; }
+  main { width: min(70rem, calc(100% - 2rem)); margin: 2rem auto; }
+  header { margin-bottom: 1.25rem; padding: clamp(1.25rem, 5vw, 3rem); background: #f1e5f2; border-radius: 1.4rem; }
+  h1 { margin: .4rem 0; line-height: 1.18; font-size: clamp(1.75rem, 5vw, 3.2rem); }
+  h2 { margin: 0 0 .75rem; }
+  header p { margin-bottom: 0; }
+  a { color: #783879; text-underline-offset: .2em; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .card { padding: clamp(1rem, 3vw, 1.6rem); background: #fffdf8; border: 1px solid #e8ddd2; border-radius: 1rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+  label { display: block; font-weight: 650; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  select, textarea, input[type=password] { width: 100%; border: 1px solid #ac98ab; border-radius: .55rem; background: white; padding: .5rem .65rem; }
+  textarea { resize: vertical; }
+  button { cursor: pointer; border: 1px solid #b99abb; border-radius: .65rem; padding: .45rem .75rem; background: #f4eaf4; }
+  button.primary { color: white; background: #713774; border-color: #713774; }
+  button:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 2px solid #713774; outline-offset: 3px; }
+  summary { cursor: pointer; color: #713774; }
+  details { margin: .9rem 0; }
+  small { display: block; margin: .3rem 0 .65rem; }
+  #status { color: #713774; margin: .6rem 0 0; min-height: 1.65em; }
+  #worksheet { overflow-wrap: anywhere; }
+  #worksheet h2 { margin-top: 1rem; }
+  .passage { white-space: pre-wrap; }
+  .passage p { margin: .65em 0; }
+  .paragraph-number { color: #713774; font-size: .82em; font-weight: 650; margin-right: .55em; }
+  .question { margin: .85rem 0; }
+  .choices { list-style-type: upper-alpha; }
+  .teacher { margin-top: 1.4rem; border-top: 1px solid #e8ddd2; }
+  .teacher p { margin: .35rem 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 53rem) { .layout { grid-template-columns: 1fr; } }
+  @media print {
+    @page { margin: 16mm; }
+    body { background: white; color: black; font-size: 11pt; }
+    main { width: auto; margin: 0; }
+    .layout { display: block; }
+    .screen { display: none !important; }
+    .card { border: 0; padding: 0; }
+    .question { break-inside: avoid; }
+    .teacher { break-before: page; border: 0; }
+    .teacher li { break-inside: avoid; }
+  }
+</style>
+<script src="./pirls-reading.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="screen">
+    <a href="./index.html">← 回英文百寶袋</a>
+    <h1>高中英文閱讀題組產生器</h1>
+    <p>依 PIRLS 四項理解歷程出題，製作英文學習單與教師解答。</p>
+  </header>
+  <div class="layout">
+    <section class="card screen" aria-labelledby="input-title">
+      <h2 id="input-title">出題設定</h2>
+      <div class="fields">
+        <label>年級<select id="grade"><option>高一</option><option>高二</option><option>高三</option></select></label>
+        <label>題數<select id="count"><option value="4">4 題</option><option value="8">8 題</option></select></label>
+        <label>題型<select id="format"><option value="mixed">混合（四選一＋多選）</option><option value="choice">四選一</option><option value="multiple">多選題</option></select></label>
+      </div>
+      <label for="passage">英文文章</label>
+      <textarea id="passage" lang="en" rows="10" maxlength="16000" placeholder="貼上要出題的英文文章"></textarea>
+      <div class="row">
+        <button type="button" id="sample">查看範例</button>
+        <a href="https://timssandpirls.bc.edu/pirls2026/frameworks/chapter-1-reading-assessment-framework.html" target="_blank" rel="noopener">PIRLS 評量架構 ↗</a>
+      </div>
+      <form id="generate">
+        <details open>
+          <summary>用 Gemini 直接出題</summary>
+          <label for="api-key">Gemini API 金鑰</label>
+          <input type="password" id="api-key" autocomplete="off" spellcheck="false">
+          <small>出題時會將文章送至 Google Gemini。金鑰僅用於這次請求。</small>
+          <button type="submit" class="primary" id="generate-button">產生題組</button>
+        </details>
+      </form>
+      <details>
+        <summary>用 ChatGPT 或 Gemini 對話出題</summary>
+        <small>複製指令到 AI 對話，再將回覆貼回下方。</small>
+        <button type="button" id="copy">複製出題指令</button>
+        <textarea id="prompt" rows="4" readonly hidden aria-label="出題指令"></textarea>
+        <label for="import">AI 回覆</label>
+        <textarea id="import" rows="4" aria-describedby="status"></textarea>
+        <div class="row">
+          <button type="button" id="apply">匯入題組</button>
+          <button type="button" id="paste">從剪貼簿匯入</button>
+        </div>
+      </details>
+      <p id="status" role="status"></p>
+    </section>
+    <section class="card" aria-label="學習單預覽">
+      <div class="row screen" id="actions" hidden>
+        <button type="button" id="print-student">列印學生版</button>
+        <button type="button" id="print-teacher">列印含解答版</button>
+      </div>
+      <p id="empty" class="screen">產生題組後會在這裡顯示。也可以先查看範例。</p>
+      <article id="worksheet"></article>
+    </section>
+  </div>
+</main>
+</body>
+</html>

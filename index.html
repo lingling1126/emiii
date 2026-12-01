@@ -10,14 +10,19 @@
     main { width: min(66rem, calc(100% - 2rem)); margin: 3rem auto; }
     header { background: #f1e5f2; color: #8d438e; border: 1px solid #e5d2e5; padding: clamp(1.5rem, 6vw, 4rem); border-radius: 1.4rem; }
     h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.2; margin: 0; }
-    #tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+    #tools { display: grid; gap: .75rem; }
+    details { background: #fffdf8; border: 1px solid #e8ddd2; border-radius: 1rem; }
+    summary { padding: .9rem 1.15rem; color: #8d438e; font-weight: 700; cursor: pointer; border-radius: 1rem; }
+    summary:hover { background: #f1e5f2; }
+    summary:focus-visible { outline: 2px solid #8d438e; outline-offset: 2px; }
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 0 1rem 1rem; }
     article { background: #fffdf8; padding: 1.4rem; border: 1px solid #e8ddd2; border-radius: 1rem; }
     article > :first-child { margin-top: 0; }
     article > :last-child { margin-bottom: 0; }
     h3 { margin: .4rem 0; font-size: 1.35rem; }
     a { color: #8d438e; text-underline-offset: .2em; }
     a:focus-visible { outline: 2px solid #8d438e; outline-offset: 4px; }
-    .category, .status { color: #776479; }
+    .status { color: #776479; }
   </style>
 </head>
 <body>
@@ -34,30 +39,62 @@
     // 工具清單：新增工具時，複製一筆 { ... }, 並修改引號裡的內容。
     // url 可填完整分享網址，或填 ./worksheet.html 這類同資料夾的檔名。
     // 還沒有網址時可留空。note 不需要時也可留空。
+    const categories = ["教學設計", "出題評量", "行政業務", "實用工具"];
     const tools = [
       {
+        title: "高中課堂互動",
+        category: "教學設計",
+        description: "高一到高三的即時問答、分組活動、閱讀測驗與課堂管理。",
+        url: "./classroom/dist/",
+        note: ""
+      },
+      {
         title: "英語克漏字學習單生成器",
-        category: "備課",
+        category: "出題評量",
         description: "貼上英文單字與中文意思，產生可列印的配對題。",
         url: "./cloze worksheet.html",
         note: ""
       },
       {
         title: "克漏字生成器（改寫版）",
-        category: "備課",
+        category: "出題評量",
         description: "貼上英文原文，先改寫文章，再生成克漏字學習單。",
         url: "./cloze-rewrite.html",
+        note: ""
+      },
+      {
+        title: "考卷格式自動校正系統",
+        category: "出題評量",
+        description: "上傳 Word 考卷，檢查題號與選項、預覽校正結果並下載 .docx。",
+        url: "./exam-format-checker.html",
+        note: ""
+      },
+      {
+        title: "高中英文閱讀題組產生器",
+        category: "出題評量",
+        description: "依 PIRLS 四項理解歷程出題，製作可列印的英文閱讀學習單。",
+        url: "./pirls-reading.html",
         note: ""
       },
     ];
 
     const list = document.querySelector("#tools");
+    const groups = new Map();
+
+    for (const category of categories) {
+      const details = document.createElement("details");
+      details.open = tools.some(tool => tool.category === category);
+      const summary = document.createElement("summary");
+      summary.textContent = category;
+      const grid = document.createElement("div");
+      grid.className = "tool-grid";
+      details.append(summary, grid);
+      list.append(details);
+      groups.set(category, grid);
+    }
 
     for (const tool of tools) {
       const card = document.createElement("article");
-      const category = document.createElement("div");
-      category.className = "category";
-      category.textContent = tool.category;
 
       const heading = document.createElement("h3");
       if (tool.url.trim()) {
@@ -71,7 +108,7 @@
 
       const description = document.createElement("p");
       description.textContent = tool.description;
-      card.append(category, heading, description);
+      card.append(heading, description);
 
       if (tool.note.trim()) {
         const note = document.createElement("p");
@@ -84,7 +121,16 @@
         status.textContent = "尚未上架";
         card.append(status);
       }
-      list.append(card);
+      groups.get(tool.category).append(card);
+    }
+
+    for (const grid of groups.values()) {
+      if (grid.childElementCount === 0) {
+        const status = document.createElement("span");
+        status.className = "status";
+        status.textContent = "目前沒有工具";
+        grid.append(status);
+      }
     }
   </script>
 </body>
