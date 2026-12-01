@@ -10,7 +10,6 @@
     main { width: min(66rem, calc(100% - 2rem)); margin: 3rem auto; }
     header { background: #f1e5f2; color: #8d438e; border: 1px solid #e5d2e5; padding: clamp(1.5rem, 6vw, 4rem); border-radius: 1.4rem; }
     h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.2; margin: 0; }
-    header p { margin-bottom: 0; }
     #tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
     article { background: #fffdf8; padding: 1.4rem; border: 1px solid #e8ddd2; border-radius: 1rem; }
     article > :first-child { margin-top: 0; }
@@ -25,7 +24,6 @@
   <main>
     <header>
       <h1>Emily 的英文百寶袋</h1>
-      <p>我做的英文教學小工具，從學習單生成器到課堂小遊戲。</p>
     </header>
     <section aria-labelledby="tools-heading">
       <h2 id="tools-heading">教學工具</h2>
@@ -38,17 +36,17 @@
     // 還沒有網址時可留空。note 不需要時也可留空。
     const tools = [
       {
-        title: "單字配對學習單生成器",
+        title: "英語克漏字學習單生成器",
         category: "備課",
         description: "貼上英文單字與中文意思，產生可列印的配對題。",
         url: "./cloze worksheet.html",
         note: ""
       },
       {
-        title: "篇章結構練習",
-        category: "閱讀教學",
-        description: "練習辨識文章是依比較、因果或時間順序組織。",
-        url: "",
+        title: "克漏字生成器（改寫版）",
+        category: "備課",
+        description: "貼上英文原文，先改寫文章，再生成克漏字學習單。",
+        url: "./cloze-rewrite.html",
         note: ""
       },
     ];
