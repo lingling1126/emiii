@@ -1,137 +1,863 @@
+
 <!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Emily 的英文百寶袋</title>
+  <meta name="description" content="Emily 英文百寶袋，分享英文教學工具與學生學習資源。">
+  <title>Emily 英文百寶袋</title>
+
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #faf6ee; color: #5e4b61; font: 1rem/1.65 system-ui, sans-serif; }
-    main { width: min(66rem, calc(100% - 2rem)); margin: 3rem auto; }
-    header { background: #f1e5f2; color: #8d438e; border: 1px solid #e5d2e5; padding: clamp(1.5rem, 6vw, 4rem); border-radius: 1.4rem; }
-    h1 { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.2; margin: 0; }
-    #tools { display: grid; gap: .75rem; }
-    details { background: #fffdf8; border: 1px solid #e8ddd2; border-radius: 1rem; }
-    summary { padding: .9rem 1.15rem; color: #8d438e; font-weight: 700; cursor: pointer; border-radius: 1rem; }
-    summary:hover { background: #f1e5f2; }
-    summary:focus-visible { outline: 2px solid #8d438e; outline-offset: 2px; }
-    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 0 1rem 1rem; }
-    article { background: #fffdf8; padding: 1.4rem; border: 1px solid #e8ddd2; border-radius: 1rem; }
-    article > :first-child { margin-top: 0; }
-    article > :last-child { margin-bottom: 0; }
-    h3 { margin: .4rem 0; font-size: 1.35rem; }
-    a { color: #8d438e; text-underline-offset: .2em; }
-    a:focus-visible { outline: 2px solid #8d438e; outline-offset: 4px; }
-    .status { color: #776479; }
+    :root {
+      --background: #faf6ee;
+      --surface: #fffdf9;
+      --purple: #80618e;
+      --purple-dark: #70517e;
+      --purple-light: #eee5f3;
+      --text: #756779;
+      --muted: #89778e;
+      --border: #e8ded5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 110px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: "PingFang TC", "Noto Sans TC",
+        "Microsoft JhengHei", system-ui, sans-serif;
+      line-height: 1.7;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 4px;
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* =========================
+       網站標題
+    ========================= */
+
+    .site-header {
+      padding: 64px 20px 38px;
+      text-align: center;
+    }
+
+    .site-header h1 {
+      margin: 0;
+      color: var(--purple);
+      font-size: clamp(2rem, 5vw, 3.3rem);
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+
+    .site-header p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: .95rem;
+      letter-spacing: .08em;
+    }
+
+    /* =========================
+       導覽列
+    ========================= */
+
+    .navigation {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(250, 246, 238, .96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-inner {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding: 12px 0;
+    }
+
+    .navigation a {
+      color: var(--purple);
+      font-weight: 600;
+      font-size: .95rem;
+      padding: 7px 12px;
+      border-radius: 8px;
+      transition: background .2s;
+    }
+
+    .navigation a:hover {
+      background: var(--purple-light);
+    }
+
+    /* =========================
+       主要內容
+    ========================= */
+
+    main {
+      padding-top: 16px;
+      padding-bottom: 50px;
+    }
+
+    .resource-section {
+      margin: 42px 0 60px;
+    }
+
+    .section-heading {
+      margin-bottom: 24px;
+    }
+
+    .section-heading h2 {
+      color: var(--purple);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      margin: 0 0 6px;
+      letter-spacing: .03em;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      margin: 0;
+      font-size: .95rem;
+    }
+
+    /* =========================
+       教師工具分類篩選
+    ========================= */
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .filter-button {
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      background: var(--surface);
+      color: var(--purple);
+      padding: 8px 17px;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .filter-button:hover {
+      background: var(--purple-light);
+    }
+
+    .filter-button.active {
+      background: var(--purple);
+      color: white;
+      border-color: var(--purple);
+    }
+
+    /* =========================
+       卡片排列
+    ========================= */
+
+    .card-grid {
+      display: grid;
+      grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 20px;
+    }
+
+    .resource-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 25px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 3px 12px rgba(100, 75, 110, .035);
+      transition:
+        transform .2s,
+        box-shadow .2s,
+        border-color .2s;
+    }
+
+    .resource-card:hover {
+      transform: translateY(-4px);
+      border-color: #d7c6df;
+      box-shadow: 0 8px 24px rgba(100, 75, 110, .09);
+    }
+
+    .card-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      background: var(--purple-light);
+      color: var(--purple);
+      margin-bottom: 16px;
+    }
+
+    .card-icon svg {
+      width: 25px;
+      height: 25px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-category {
+      color: var(--muted);
+      font-size: .75rem;
+      letter-spacing: .06em;
+      margin-bottom: 5px;
+    }
+
+    .resource-card h3 {
+      color: var(--purple);
+      font-size: 1.13rem;
+      line-height: 1.5;
+      margin: 0 0 10px;
+    }
+
+    .card-description {
+      color: var(--text);
+      font-size: .9rem;
+      margin: 0 0 22px;
+      flex-grow: 1;
+    }
+
+    /* =========================
+       卡片按鈕
+    ========================= */
+
+    .tool-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--purple-light);
+      color: var(--purple-dark);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: .88rem;
+      font-weight: 600;
+      transition: all .2s;
+    }
+
+    .tool-link:hover {
+      background: var(--purple);
+      color: white;
+    }
+
+    .coming-soon {
+      display: block;
+      color: var(--muted);
+      font-size: .85rem;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .empty-message {
+      grid-column: 1 / -1;
+      padding: 32px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* =========================
+       學生專區
+    ========================= */
+
+    #students {
+      border-top: 1px solid var(--border);
+      padding-top: 42px;
+    }
+
+    /* =========================
+       關於網站
+    ========================= */
+
+    .about-section {
+      background: #f1eaf3;
+      border: 1px solid #e7dce9;
+      border-radius: 20px;
+      padding: clamp(24px, 5vw, 40px);
+      margin: 20px 0;
+    }
+
+    .about-section h2 {
+      color: var(--purple);
+      font-size: 1.4rem;
+      margin: 0 0 12px;
+    }
+
+    .about-section p {
+      color: var(--text);
+      font-size: .95rem;
+      margin: 0;
+    }
+
+    /* =========================
+       頁尾
+    ========================= */
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+      letter-spacing: .04em;
+    }
+
+    /* =========================
+       手機版
+    ========================= */
+
+    @media (max-width: 600px) {
+      .container {
+        width: calc(100% - 28px);
+      }
+
+      .site-header {
+        padding: 40px 16px 26px;
+      }
+
+      .site-header p {
+        font-size: .78rem;
+      }
+
+      .nav-inner {
+        gap: 4px;
+      }
+
+      .navigation a {
+        padding: 7px 9px;
+        font-size: .82rem;
+      }
+
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .resource-card {
+        padding: 16px;
+        border-radius: 14px;
+      }
+
+      .resource-card h3 {
+        font-size: 1rem;
+      }
+
+      .card-description {
+        font-size: .82rem;
+      }
+
+      .card-icon {
+        width: 42px;
+        height: 42px;
+      }
+
+      .resource-section {
+        margin: 30px 0 42px;
+      }
+
+      .filter-button {
+        padding: 6px 12px;
+        font-size: .8rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      * {
+        transition: none !important;
+      }
+    }
   </style>
 </head>
-<body>
-  <main>
-    <header>
-      <h1>Emily 的英文百寶袋</h1>
-    </header>
-    <section aria-labelledby="tools-heading">
-      <h2 id="tools-heading">教學工具</h2>
-      <div id="tools"></div>
+
+<body id="home">
+
+  <!-- 網站標題 -->
+
+  <header class="site-header">
+    <h1>Emily 英文百寶袋</h1>
+    <p>English Learning &amp; Teaching Resources</p>
+  </header>
+
+  <!-- 導覽列 -->
+
+  <nav class="navigation" aria-label="網站導覽">
+    <div class="container nav-inner">
+      <a href="#home">首頁</a>
+      <a href="#teachers">教師專區</a>
+      <a href="#students">學生專區</a>
+      <a href="#about">關於網站</a>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- 教師工具專區 -->
+
+    <section id="teachers" class="resource-section">
+
+      <div class="section-heading">
+        <h2>教師工具專區</h2>
+        <p>讓備課、出題與教學工作更有效率</p>
+      </div>
+
+      <div
+        class="filters"
+        id="teacher-filters"
+        aria-label="教師工具分類">
+      </div>
+
+      <div
+        class="card-grid"
+        id="teacher-tools"
+        aria-live="polite">
+      </div>
+
     </section>
+
+    <!-- 學生學習專區 -->
+
+    <section id="students" class="resource-section">
+
+      <div class="section-heading">
+        <h2>學生學習專區</h2>
+        <p>選擇你想練習的英文技能</p>
+      </div>
+
+      <div class="card-grid" id="student-tools"></div>
+
+    </section>
+
+    <!-- 關於網站 -->
+
+    <section id="about" class="about-section">
+      <h2>關於網站</h2>
+      <p>
+        Emily 英文百寶袋是一個分享英文學習資源與
+        教師自製教學工具的平台。
+        希望透過實用的數位工具與互動式學習資源，
+        讓英文學習與教學更簡單、更有趣。
+      </p>
+    </section>
+
   </main>
+
+  <!-- 頁尾 -->
+
+  <footer>
+    Emily 英文百寶袋 · Teaching &amp; Learning
+  </footer>
+
   <script>
-    // 工具清單：新增工具時，複製一筆 { ... }, 並修改引號裡的內容。
-    // url 可填完整分享網址，或填 ./worksheet.html 這類同資料夾的檔名。
-    // 還沒有網址時可留空。note 不需要時也可留空。
-    const categories = ["教學設計", "出題評量", "行政業務", "實用工具"];
-    const tools = [
+
+    // =========================
+    // 教師工具分類
+    // =========================
+
+    const teacherCategories = [
+      "全部",
+      "教學設計",
+      "出題評量",
+      "行政業務",
+      "實用工具"
+    ];
+
+
+    // =========================
+    // 教師工具清單
+    // 未來新增教師工具時更新此處
+    // =========================
+
+    const teacherTools = [
+
       {
-  title: "克漏字改寫",
-  category: "出題評量",
-  description: "協助教師改寫英文克漏字試題，提升出題與教材準備效率。",
-  url: "你的完整 GAS 網址",
-  note: ""
-},
+        title: "克漏字改寫",
+        category: "出題評量",
+        description: "協助教師改寫英文克漏字試題，提升出題與教材準備效率。",
+        icon: "edit",
+        url: "https://script.google.com/macros/s/AKfycby_AIHqwlX3LOOZ7p4Ypc6jfRQ6baO3fabumHECOagyLErRxoAwJ3ljabG-odVwp2U/exec"
+      },
+
       {
         title: "英語克漏字學習單生成器",
         category: "出題評量",
         description: "貼上英文單字與中文意思，產生可列印的配對題。",
-        url: "./cloze worksheet.html",
-        note: ""
+        icon: "files",
+        url: "./cloze%20worksheet.html"
       },
-      {
-        title: "克漏字生成器（改寫版）",
-        category: "出題評量",
-        description: "貼上英文原文，先改寫文章，再生成克漏字學習單。",
-        url: "./cloze-rewrite.html",
-        note: ""
-      },
+
       {
         title: "考卷格式自動校正系統",
         category: "出題評量",
         description: "上傳 Word 考卷，檢查題號與選項、預覽校正結果並下載 .docx。",
-        url: "./exam-format-checker.html",
-        note: ""
+        icon: "clipboard",
+        url: "./exam-format-checker.html"
       },
+
       {
         title: "高中英文閱讀題組產生器",
         category: "出題評量",
         description: "依 PIRLS 四項理解歷程出題，製作可列印的英文閱讀學習單。",
-        url: "./pirls-reading.html",
-        note: ""
-      },
+        icon: "reading",
+        url: "./pirls-reading.html"
+      }
+
     ];
 
-    const list = document.querySelector("#tools");
-    const groups = new Map();
 
-    for (const category of categories) {
-      const details = document.createElement("details");
-      details.open = tools.some(tool => tool.category === category);
-      const summary = document.createElement("summary");
-      summary.textContent = category;
-      const grid = document.createElement("div");
-      grid.className = "tool-grid";
-      details.append(summary, grid);
-      list.append(details);
-      groups.set(category, grid);
+    // =========================
+    // 學生學習工具清單
+    // 未來新增學生工具時更新此處
+    // =========================
+
+    const studentTools = [
+
+      {
+        title: "單字練習",
+        category: "Vocabulary",
+        description: "英選中・中選英・拼字",
+        icon: "vocabulary",
+        color: "#eee5f3",
+        url: ""
+      },
+
+      {
+        title: "文法挑戰",
+        category: "Grammar",
+        description: "句型與文法練習",
+        icon: "edit",
+        color: "#e5ece3",
+        url: ""
+      },
+
+      {
+        title: "閱讀理解",
+        category: "Reading",
+        description: "文章閱讀與理解測驗",
+        icon: "reading",
+        color: "#f5eadc",
+        url: ""
+      },
+
+      {
+        title: "英文小遊戲",
+        category: "Games",
+        description: "互動式英文學習",
+        icon: "game",
+        color: "#e4eaf2",
+        url: ""
+      }
+
+    ];
+
+
+    // =========================
+    // SVG 圖示
+    // 不需要載入外部圖示套件
+    // =========================
+
+    const icons = {
+
+      edit: `
+        <path d="M12 20h9"/>
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/>
+        <path d="m14 6 4 4"/>
+      `,
+
+      files: `
+        <rect x="8" y="7" width="12" height="15" rx="2"/>
+        <path d="M16 7V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h2"/>
+        <path d="M11 12h6M11 16h6"/>
+      `,
+
+      clipboard: `
+        <rect x="5" y="4" width="14" height="18" rx="2"/>
+        <rect x="9" y="2" width="6" height="4" rx="1"/>
+        <path d="m8 13 3 3 5-6"/>
+      `,
+
+      reading: `
+        <path d="M12 6c-3-3-7-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-7-1-10 2Z"/>
+        <path d="M12 6v15"/>
+      `,
+
+      vocabulary: `
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <path d="m7 16 5-10 5 10M9 12h6"/>
+      `,
+
+      game: `
+        <rect x="2" y="6" width="20" height="12" rx="5"/>
+        <path d="M7 9v6M4 12h6"/>
+        <circle cx="16" cy="10" r=".7"/>
+        <circle cx="19" cy="13" r=".7"/>
+      `
+
+    };
+
+
+    // =========================
+    // 建立圖示
+    // =========================
+
+    function createIcon(name, color) {
+
+      const wrapper = document.createElement("div");
+
+      wrapper.className = "card-icon";
+      wrapper.setAttribute("aria-hidden", "true");
+
+      if (color) {
+        wrapper.style.background = color;
+      }
+
+      const svg = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
+      );
+
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.innerHTML = icons[name] || icons.files;
+
+      wrapper.append(svg);
+
+      return wrapper;
+
     }
 
-    for (const tool of tools) {
-      const card = document.createElement("article");
 
-      const heading = document.createElement("h3");
-      if (tool.url.trim()) {
-        const link = document.createElement("a");
-        link.href = tool.url.trim();
-        link.textContent = tool.title;
-        heading.append(link);
-      } else {
-        heading.textContent = tool.title;
-      }
+    // =========================
+    // 建立工具卡片
+    // =========================
+
+    function createCard(tool, isStudent = false) {
+
+      const card = document.createElement("article");
+      card.className = "resource-card";
+
+      const icon = createIcon(tool.icon, tool.color);
+
+      const category = document.createElement("div");
+      category.className = "card-category";
+      category.textContent = tool.category;
+
+      const title = document.createElement("h3");
+      title.textContent = tool.title;
 
       const description = document.createElement("p");
+      description.className = "card-description";
       description.textContent = tool.description;
-      card.append(heading, description);
 
-      if (tool.note.trim()) {
-        const note = document.createElement("p");
-        note.textContent = "教學紀錄｜" + tool.note;
-        card.append(note);
-      }
-      if (!tool.url.trim()) {
-        const status = document.createElement("p");
-        status.className = "status";
-        status.textContent = "尚未上架";
-        card.append(status);
-      }
-      groups.get(tool.category).append(card);
-    }
+      card.append(icon, category, title, description);
 
-    for (const grid of groups.values()) {
-      if (grid.childElementCount === 0) {
+      if (tool.url && tool.url.trim()) {
+
+        const link = document.createElement("a");
+
+        link.className = "tool-link";
+        link.href = tool.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        link.setAttribute(
+          "aria-label",
+          tool.title + "（在新分頁開啟）"
+        );
+
+        const label = document.createElement("span");
+
+        label.textContent = isStudent
+          ? "開始練習"
+          : "開啟工具";
+
+        const arrow = document.createElement("span");
+        arrow.textContent = "→";
+        arrow.setAttribute("aria-hidden", "true");
+
+        link.append(label, arrow);
+        card.append(link);
+
+      } else {
+
         const status = document.createElement("span");
-        status.className = "status";
-        status.textContent = "目前沒有工具";
-        grid.append(status);
+
+        status.className = "coming-soon";
+        status.textContent = "敬請期待";
+
+        card.append(status);
+
       }
+
+      return card;
+
     }
+
+
+    // =========================
+    // 教師工具篩選
+    // =========================
+
+    const teacherGrid =
+      document.querySelector("#teacher-tools");
+
+    const filterContainer =
+      document.querySelector("#teacher-filters");
+
+    let activeCategory = "全部";
+
+
+    function renderTeacherTools(category = "全部") {
+
+      teacherGrid.replaceChildren();
+
+      const filtered = category === "全部"
+        ? teacherTools
+        : teacherTools.filter(
+            tool => tool.category === category
+          );
+
+      if (filtered.length === 0) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty-message";
+        empty.textContent = "此分類的工具正在準備中，敬請期待！";
+
+        teacherGrid.append(empty);
+
+        return;
+
+      }
+
+      for (const tool of filtered) {
+
+        teacherGrid.append(createCard(tool));
+
+      }
+
+    }
+
+
+    function renderFilters() {
+
+      filterContainer.replaceChildren();
+
+      for (const category of teacherCategories) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "filter-button";
+        button.textContent = category;
+
+        const isActive = category === activeCategory;
+
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+
+        button.addEventListener("click", () => {
+
+          activeCategory = category;
+
+          for (const item of filterContainer.children) {
+
+            const selected = item === button;
+
+            item.classList.toggle("active", selected);
+
+            item.setAttribute(
+              "aria-pressed",
+              String(selected)
+            );
+
+          }
+
+          renderTeacherTools(category);
+
+        });
+
+        filterContainer.append(button);
+
+      }
+
+    }
+
+
+    // =========================
+    // 顯示學生學習工具
+    // =========================
+
+    function renderStudentTools() {
+
+      const studentGrid =
+        document.querySelector("#student-tools");
+
+      studentGrid.replaceChildren();
+
+      for (const tool of studentTools) {
+
+        studentGrid.append(createCard(tool, true));
+
+      }
+
+    }
+
+
+    // =========================
+    // 初始化網站
+    // =========================
+
+    renderFilters();
+    renderTeacherTools();
+    renderStudentTools();
+
   </script>
+
 </body>
 </html>
