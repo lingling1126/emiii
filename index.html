@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Emily 英文百寶袋，分享英文教學工具與學生學習資源。">
+  <meta name="description" content="Emily 英文百寶袋，分享英文教學工具、互動教材與教師實用資源。">
   <title>Emily 英文百寶袋</title>
 
   <style>
@@ -30,6 +30,9 @@
 
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       background: var(--background);
       color: var(--text);
       font-family: "PingFang TC", "Noto Sans TC",
@@ -112,7 +115,8 @@
       transition: background .2s;
     }
 
-    .navigation a:hover {
+    .navigation a:hover,
+    .navigation a.active {
       background: var(--purple-light);
     }
 
@@ -121,6 +125,7 @@
     ========================= */
 
     main {
+      flex: 1;
       padding-top: 16px;
       padding-bottom: 50px;
     }
@@ -147,14 +152,14 @@
     }
 
     /* =========================
-       教師工具分類篩選
+       第一層：主要分類
     ========================= */
 
     .filters {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .filter-button {
@@ -179,13 +184,73 @@
     }
 
     /* =========================
+       第二層：教學技能分類
+    ========================= */
+
+    .subfilter-section {
+      padding: 16px 0 18px;
+      margin-bottom: 16px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subfilter-section[hidden] {
+      display: none;
+    }
+
+    .subfilter-label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .subfilters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .subfilter-button {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--purple);
+      padding: 7px 14px;
+      font-size: .84rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .subfilter-button:hover {
+      background: var(--purple-light);
+    }
+
+    .subfilter-button.active {
+      background: #e1d3e9;
+      border-color: #d8c6e1;
+      color: var(--purple-dark);
+      font-weight: 600;
+    }
+
+    /* =========================
+       工具數量
+    ========================= */
+
+    .tool-count {
+      margin: 12px 0 16px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    /* =========================
        卡片排列
     ========================= */
 
     .card-grid {
       display: grid;
       grid-template-columns:
-        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        repeat(auto-fill, minmax(min(100%, 240px), 1fr));
       gap: 20px;
     }
 
@@ -235,7 +300,7 @@
     .card-category {
       color: var(--muted);
       font-size: .75rem;
-      letter-spacing: .06em;
+      letter-spacing: .04em;
       margin-bottom: 5px;
     }
 
@@ -254,7 +319,7 @@
     }
 
     /* =========================
-       卡片按鈕
+       工具按鈕
     ========================= */
 
     .tool-link {
@@ -283,9 +348,13 @@
       border-top: 1px solid var(--border);
     }
 
+    /* =========================
+       空白分類提示
+    ========================= */
+
     .empty-message {
       grid-column: 1 / -1;
-      padding: 32px;
+      padding: 40px 24px;
       background: var(--surface);
       border: 1px dashed var(--border);
       border-radius: 16px;
@@ -293,13 +362,19 @@
       color: var(--muted);
     }
 
-    /* =========================
-       學生專區
-    ========================= */
+    .empty-message svg {
+      width: 38px;
+      height: 38px;
+      fill: none;
+      stroke: #a995b2;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
 
-    #students {
-      border-top: 1px solid var(--border);
-      padding-top: 42px;
+    .empty-message p {
+      margin: 12px 0 0;
+      font-size: .9rem;
     }
 
     /* =========================
@@ -344,6 +419,7 @@
     ========================= */
 
     @media (max-width: 600px) {
+
       .container {
         width: calc(100% - 28px);
       }
@@ -366,7 +442,8 @@
       }
 
       .card-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns:
+          repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
 
@@ -396,6 +473,12 @@
         padding: 6px 12px;
         font-size: .8rem;
       }
+
+      .subfilter-button {
+        padding: 6px 10px;
+        font-size: .78rem;
+      }
+
     }
 
     @media (max-width: 360px) {
@@ -422,68 +505,105 @@
 
   <header class="site-header">
     <h1>Emily 英文百寶袋</h1>
-    <p>English Learning &amp; Teaching Resources</p>
+    <p>English Teaching Resources &amp; Tools</p>
   </header>
 
   <!-- 導覽列 -->
 
   <nav class="navigation" aria-label="網站導覽">
     <div class="container nav-inner">
-      <a href="#home">首頁</a>
-      <a href="#teachers">教師專區</a>
-      <a href="#students">學生專區</a>
-      <a href="#about">關於網站</a>
+
+      <a href="#home" data-category="全部">
+        首頁
+      </a>
+
+      <a href="#tools" data-category="教學設計">
+        教學設計
+      </a>
+
+      <a href="#tools" data-category="出題評量">
+        出題評量
+      </a>
+
+      <a href="#tools" data-category="行政業務">
+        行政業務
+      </a>
+
+      <a href="#tools" data-category="實用工具">
+        實用工具
+      </a>
+
     </div>
   </nav>
 
   <main class="container">
 
-    <!-- 教師工具專區 -->
+    <!-- 英文教學工具箱 -->
 
-    <section id="teachers" class="resource-section">
+    <section id="tools" class="resource-section">
 
       <div class="section-heading">
-        <h2>教師工具專區</h2>
+        <h2>英文教學工具箱</h2>
         <p>讓備課、出題與教學工作更有效率</p>
       </div>
 
-      <div
-        class="filters"
-        id="teacher-filters"
-        aria-label="教師工具分類">
-      </div>
+      <!-- 第一層分類 -->
 
       <div
-        class="card-grid"
-        id="teacher-tools"
+        class="filters"
+        id="main-filters"
+        aria-label="工具主要分類">
+      </div>
+
+      <!-- 第二層分類 -->
+
+      <div
+        class="subfilter-section"
+        id="subfilter-section"
+        hidden>
+
+        <span class="subfilter-label">
+          依教學技能篩選
+        </span>
+
+        <div
+          class="subfilters"
+          id="sub-filters"
+          aria-label="教學技能分類">
+        </div>
+
+      </div>
+
+      <!-- 工具數量 -->
+
+      <div
+        class="tool-count"
+        id="tool-count"
         aria-live="polite">
       </div>
 
-    </section>
+      <!-- 工具卡片 -->
 
-    <!-- 學生學習專區 -->
-
-    <section id="students" class="resource-section">
-
-      <div class="section-heading">
-        <h2>學生學習專區</h2>
-        <p>選擇你想練習的英文技能</p>
+      <div
+        class="card-grid"
+        id="tool-grid">
       </div>
-
-      <div class="card-grid" id="student-tools"></div>
 
     </section>
 
     <!-- 關於網站 -->
 
     <section id="about" class="about-section">
+
       <h2>關於網站</h2>
+
       <p>
-        Emily 英文百寶袋是一個分享英文學習資源與
-        教師自製教學工具的平台。
-        希望透過實用的數位工具與互動式學習資源，
-        讓英文學習與教學更簡單、更有趣。
+        Emily 英文百寶袋是一個專為英文教師打造的
+        教學資源與工具分享平台。
+        透過自製英文教學工具、互動教材與教師實用資源，
+        讓備課、出題與教學工作更有效率，也更有創意。
       </p>
+
     </section>
 
   </main>
@@ -491,16 +611,16 @@
   <!-- 頁尾 -->
 
   <footer>
-    Emily 英文百寶袋 · Teaching &amp; Learning
+    Emily 英文百寶袋 · English Teaching Resources
   </footer>
 
   <script>
 
     // =========================
-    // 教師工具分類
+    // 第一層：主要分類
     // =========================
 
-    const teacherCategories = [
+    const mainCategories = [
       "全部",
       "教學設計",
       "出題評量",
@@ -510,15 +630,46 @@
 
 
     // =========================
-    // 教師工具清單
-    // 未來新增教師工具時更新此處
+    // 第二層：教學設計子分類
     // =========================
 
-    const teacherTools = [
+    const teachingCategories = [
+      "全部",
+      "單字",
+      "文法",
+      "閱讀",
+      "聽力",
+      "口說",
+      "寫作",
+      "課堂活動與遊戲"
+    ];
+
+
+    // =====================================
+    // 工具清單
+    // 未來新增、刪除或修改工具時更新此處
+    // =====================================
+
+    const tools = [
+
+      // ----- 教學設計：單字 -----
+
+      {
+        title: "單字練習",
+        category: "教學設計",
+        subcategory: "單字",
+        description: "協助教師安排英語單字練習活動，強化學生的字彙學習與複習。",
+        icon: "vocabulary",
+        url: "https://script.google.com/a/macros/email.nlhs.tyc.edu.tw/s/AKfycbx3NSt5fSkgcRvjVXH3x5XeQDD_frOq8jdIBxKYYaluWfXT3TPGedawp4PDen5pZlO2/exec"
+      },
+
+
+      // ----- 出題評量 -----
 
       {
         title: "克漏字改寫",
         category: "出題評量",
+        subcategory: "",
         description: "協助教師改寫英文克漏字試題，提升出題與教材準備效率。",
         icon: "edit",
         url: "https://script.google.com/macros/s/AKfycby_AIHqwlX3LOOZ7p4Ypc6jfRQ6baO3fabumHECOagyLErRxoAwJ3ljabG-odVwp2U/exec"
@@ -527,6 +678,7 @@
       {
         title: "英語克漏字學習單生成器",
         category: "出題評量",
+        subcategory: "",
         description: "貼上英文單字與中文意思，產生可列印的配對題。",
         icon: "files",
         url: "./cloze%20worksheet.html"
@@ -535,6 +687,7 @@
       {
         title: "考卷格式自動校正系統",
         category: "出題評量",
+        subcategory: "",
         description: "上傳 Word 考卷，檢查題號與選項、預覽校正結果並下載 .docx。",
         icon: "clipboard",
         url: "./exam-format-checker.html"
@@ -543,6 +696,7 @@
       {
         title: "高中英文閱讀題組產生器",
         category: "出題評量",
+        subcategory: "",
         description: "依 PIRLS 四項理解歷程出題，製作可列印的英文閱讀學習單。",
         icon: "reading",
         url: "./pirls-reading.html"
@@ -552,54 +706,8 @@
 
 
     // =========================
-    // 學生學習工具清單
-    // 未來新增學生工具時更新此處
-    // =========================
-
-    const studentTools = [
-
-      {
-        title: "單字練習",
-        category: "Vocabulary",
-        description: "英選中・中選英・拼字",
-        icon: "vocabulary",
-        color: "#eee5f3",
-        url: ""
-      },
-
-      {
-        title: "文法挑戰",
-        category: "Grammar",
-        description: "句型與文法練習",
-        icon: "edit",
-        color: "#e5ece3",
-        url: ""
-      },
-
-      {
-        title: "閱讀理解",
-        category: "Reading",
-        description: "文章閱讀與理解測驗",
-        icon: "reading",
-        color: "#f5eadc",
-        url: ""
-      },
-
-      {
-        title: "英文小遊戲",
-        category: "Games",
-        description: "互動式英文學習",
-        icon: "game",
-        color: "#e4eaf2",
-        url: ""
-      }
-
-    ];
-
-
-    // =========================
     // SVG 圖示
-    // 不需要載入外部圖示套件
+    // 不需要外部圖示套件
     // =========================
 
     const icons = {
@@ -632,30 +740,81 @@
         <path d="m7 16 5-10 5 10M9 12h6"/>
       `,
 
+      grammar: `
+        <path d="M4 5h16M12 5v15M8 20h8"/>
+        <path d="M4 5v3M20 5v3"/>
+      `,
+
+      listening: `
+        <path d="M3 14v-3a9 9 0 0 1 18 0v3"/>
+        <rect x="3" y="12" width="4" height="8" rx="2"/>
+        <rect x="17" y="12" width="4" height="8" rx="2"/>
+      `,
+
+      speaking: `
+        <rect x="9" y="2" width="6" height="13" rx="3"/>
+        <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>
+      `,
+
+      writing: `
+        <path d="m14 5 5 5M4 20l5-1L21 7l-5-5L4 14Z"/>
+      `,
+
       game: `
         <rect x="2" y="6" width="20" height="12" rx="5"/>
         <path d="M7 9v6M4 12h6"/>
         <circle cx="16" cy="10" r=".7"/>
         <circle cx="19" cy="13" r=".7"/>
+      `,
+
+      folder: `
+        <path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+        <path d="M3 9h18"/>
+      `,
+
+      folderOpen: `
+        <path d="M3 19V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2"/>
+        <path d="M3 19l3-9h16l-3 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+      `,
+
+      settings: `
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>
+        <circle cx="12" cy="12" r="7"/>
       `
 
     };
 
 
     // =========================
-    // 建立圖示
+    // 網頁元素與篩選狀態
     // =========================
 
-    function createIcon(name, color) {
+    const mainFilterContainer =
+      document.querySelector("#main-filters");
 
-      const wrapper = document.createElement("div");
+    const subFilterContainer =
+      document.querySelector("#sub-filters");
 
-      wrapper.className = "card-icon";
-      wrapper.setAttribute("aria-hidden", "true");
+    const subFilterSection =
+      document.querySelector("#subfilter-section");
 
-      if (color) {
-        wrapper.style.background = color;
-      }
+    const toolGrid =
+      document.querySelector("#tool-grid");
+
+    const toolCount =
+      document.querySelector("#tool-count");
+
+    let activeCategory = "全部";
+
+    let activeSubcategory = "全部";
+
+
+    // =========================
+    // 建立 SVG 圖示
+    // =========================
+
+    function createSvg(name) {
 
       const svg = document.createElementNS(
         "http://www.w3.org/2000/svg",
@@ -663,9 +822,25 @@
       );
 
       svg.setAttribute("viewBox", "0 0 24 24");
+
+      svg.setAttribute("aria-hidden", "true");
+
       svg.innerHTML = icons[name] || icons.files;
 
-      wrapper.append(svg);
+      return svg;
+
+    }
+
+
+    function createIcon(name) {
+
+      const wrapper = document.createElement("div");
+
+      wrapper.className = "card-icon";
+
+      wrapper.setAttribute("aria-hidden", "true");
+
+      wrapper.append(createSvg(name));
 
       return wrapper;
 
@@ -676,22 +851,30 @@
     // 建立工具卡片
     // =========================
 
-    function createCard(tool, isStudent = false) {
+    function createCard(tool) {
 
       const card = document.createElement("article");
+
       card.className = "resource-card";
 
-      const icon = createIcon(tool.icon, tool.color);
+      const icon = createIcon(tool.icon);
 
       const category = document.createElement("div");
+
       category.className = "card-category";
-      category.textContent = tool.category;
+
+      category.textContent = tool.subcategory
+        ? tool.category + " / " + tool.subcategory
+        : tool.category;
 
       const title = document.createElement("h3");
+
       title.textContent = tool.title;
 
       const description = document.createElement("p");
+
       description.className = "card-description";
+
       description.textContent = tool.description;
 
       card.append(icon, category, title, description);
@@ -701,8 +884,11 @@
         const link = document.createElement("a");
 
         link.className = "tool-link";
+
         link.href = tool.url;
+
         link.target = "_blank";
+
         link.rel = "noopener noreferrer";
 
         link.setAttribute(
@@ -712,15 +898,16 @@
 
         const label = document.createElement("span");
 
-        label.textContent = isStudent
-          ? "開始練習"
-          : "開啟工具";
+        label.textContent = "開啟工具";
 
         const arrow = document.createElement("span");
+
         arrow.textContent = "→";
+
         arrow.setAttribute("aria-hidden", "true");
 
         link.append(label, arrow);
+
         card.append(link);
 
       } else {
@@ -728,6 +915,7 @@
         const status = document.createElement("span");
 
         status.className = "coming-soon";
+
         status.textContent = "敬請期待";
 
         card.append(status);
@@ -740,36 +928,225 @@
 
 
     // =========================
-    // 教師工具篩選
+    // 更新按鈕選取狀態
     // =========================
 
-    const teacherGrid =
-      document.querySelector("#teacher-tools");
+    function updateButtonStates(container, value) {
 
-    const filterContainer =
-      document.querySelector("#teacher-filters");
+      for (const button of container.children) {
 
-    let activeCategory = "全部";
+        const selected = button.dataset.value === value;
+
+        button.classList.toggle("active", selected);
+
+        button.setAttribute(
+          "aria-pressed",
+          String(selected)
+        );
+
+      }
+
+    }
 
 
-    function renderTeacherTools(category = "全部") {
+    // =========================
+    // 更新上方導覽列
+    // =========================
 
-      teacherGrid.replaceChildren();
+    function updateNavigation() {
 
-      const filtered = category === "全部"
-        ? teacherTools
-        : teacherTools.filter(
-            tool => tool.category === category
-          );
+      const navLinks = document.querySelectorAll(
+        ".navigation a[data-category]"
+      );
+
+      for (const link of navLinks) {
+
+        const selected =
+          link.dataset.category === activeCategory;
+
+        link.classList.toggle("active", selected);
+
+        if (selected) {
+
+          link.setAttribute("aria-current", "true");
+
+        } else {
+
+          link.removeAttribute("aria-current");
+
+        }
+
+      }
+
+    }
+
+
+    // =========================
+    // 切換第一層分類
+    // =========================
+
+    function selectCategory(category) {
+
+      activeCategory = category;
+
+      activeSubcategory = "全部";
+
+      subFilterSection.hidden =
+        category !== "教學設計";
+
+      updateButtonStates(
+        mainFilterContainer,
+        activeCategory
+      );
+
+      updateButtonStates(
+        subFilterContainer,
+        activeSubcategory
+      );
+
+      updateNavigation();
+
+      renderTools();
+
+    }
+
+
+    // =========================
+    // 切換第二層分類
+    // =========================
+
+    function selectSubcategory(subcategory) {
+
+      activeSubcategory = subcategory;
+
+      updateButtonStates(
+        subFilterContainer,
+        activeSubcategory
+      );
+
+      renderTools();
+
+    }
+
+
+    // =========================
+    // 建立第一層分類按鈕
+    // =========================
+
+    function renderMainFilters() {
+
+      mainFilterContainer.replaceChildren();
+
+      for (const category of mainCategories) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+
+        button.className = "filter-button";
+
+        button.textContent = category;
+
+        button.dataset.value = category;
+
+        button.addEventListener("click", () => {
+
+          selectCategory(category);
+
+        });
+
+        mainFilterContainer.append(button);
+
+      }
+
+      updateButtonStates(
+        mainFilterContainer,
+        activeCategory
+      );
+
+    }
+
+
+    // =========================
+    // 建立第二層分類按鈕
+    // =========================
+
+    function renderSubFilters() {
+
+      subFilterContainer.replaceChildren();
+
+      for (const category of teachingCategories) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+
+        button.className = "subfilter-button";
+
+        button.textContent = category;
+
+        button.dataset.value = category;
+
+        button.addEventListener("click", () => {
+
+          selectSubcategory(category);
+
+        });
+
+        subFilterContainer.append(button);
+
+      }
+
+      updateButtonStates(
+        subFilterContainer,
+        activeSubcategory
+      );
+
+    }
+
+
+    // =========================
+    // 篩選並顯示工具
+    // =========================
+
+    function renderTools() {
+
+      toolGrid.replaceChildren();
+
+      const filtered = tools.filter(tool => {
+
+        const matchesMain =
+          activeCategory === "全部" ||
+          tool.category === activeCategory;
+
+        const matchesSub =
+          activeCategory !== "教學設計" ||
+          activeSubcategory === "全部" ||
+          tool.subcategory === activeSubcategory;
+
+        return matchesMain && matchesSub;
+
+      });
+
+      toolCount.textContent =
+        "共 " + filtered.length + " 項工具";
 
       if (filtered.length === 0) {
 
         const empty = document.createElement("div");
 
         empty.className = "empty-message";
-        empty.textContent = "此分類的工具正在準備中，敬請期待！";
 
-        teacherGrid.append(empty);
+        const icon = createSvg("folderOpen");
+
+        const message = document.createElement("p");
+
+        message.textContent =
+          "此分類的工具正在準備中，敬請期待！";
+
+        empty.append(icon, message);
+
+        toolGrid.append(empty);
 
         return;
 
@@ -777,72 +1154,30 @@
 
       for (const tool of filtered) {
 
-        teacherGrid.append(createCard(tool));
+        toolGrid.append(createCard(tool));
 
       }
 
     }
 
 
-    function renderFilters() {
+    // =========================
+    // 上方導覽列事件
+    // =========================
 
-      filterContainer.replaceChildren();
+    function initializeNavigation() {
 
-      for (const category of teacherCategories) {
+      const navLinks = document.querySelectorAll(
+        ".navigation a[data-category]"
+      );
 
-        const button = document.createElement("button");
+      for (const link of navLinks) {
 
-        button.type = "button";
-        button.className = "filter-button";
-        button.textContent = category;
+        link.addEventListener("click", () => {
 
-        const isActive = category === activeCategory;
-
-        button.classList.toggle("active", isActive);
-        button.setAttribute("aria-pressed", String(isActive));
-
-        button.addEventListener("click", () => {
-
-          activeCategory = category;
-
-          for (const item of filterContainer.children) {
-
-            const selected = item === button;
-
-            item.classList.toggle("active", selected);
-
-            item.setAttribute(
-              "aria-pressed",
-              String(selected)
-            );
-
-          }
-
-          renderTeacherTools(category);
+          selectCategory(link.dataset.category);
 
         });
-
-        filterContainer.append(button);
-
-      }
-
-    }
-
-
-    // =========================
-    // 顯示學生學習工具
-    // =========================
-
-    function renderStudentTools() {
-
-      const studentGrid =
-        document.querySelector("#student-tools");
-
-      studentGrid.replaceChildren();
-
-      for (const tool of studentTools) {
-
-        studentGrid.append(createCard(tool, true));
 
       }
 
@@ -853,9 +1188,13 @@
     // 初始化網站
     // =========================
 
-    renderFilters();
-    renderTeacherTools();
-    renderStudentTools();
+    renderMainFilters();
+
+    renderSubFilters();
+
+    initializeNavigation();
+
+    selectCategory("全部");
 
   </script>
 
